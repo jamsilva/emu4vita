@@ -1,0 +1,84 @@
+TARGET = libminiz
+
+MAKEFILE_PATH              := $(abspath $(lastword $(MAKEFILE_LIST)))
+MAKEFILE_DIR               := $(dir $(MAKEFILE_PATH))
+ROOT_DIR                   := $(patsubst %/,%, $(MAKEFILE_DIR))
+
+DEPS_DIR                   := $(ROOT_DIR)/../deps
+SRC_DIR                    := $(DEPS_DIR)/libminizip
+BUILD_DIR                  := $(ROOT_DIR)/../build/$(TARGET)
+
+EXPORTS_DIR                := $(ROOT_DIR)/imports
+EXPORTS_LIB_DIR            := $(EXPORTS_DIR)/lib
+EXPORTS_INCLUDE_DIR        := $(EXPORTS_DIR)/include/miniz
+
+TARGET_PATH                := $(BUILD_DIR)/$(TARGET).a
+
+LIBDIRS := 
+
+INCDIRS := \
+	-I$(SRC_DIR)
+
+SRC_C += \
+	zip.c
+
+OBJS := $(patsubst %.c,%.o, $(SRC_C))
+OBJS := $(addprefix $(BUILD_DIR)/, $(OBJS))
+
+DEFINES := 
+
+WARNINGS := \
+	-Wall
+
+CFLAGS    += -DVITA -D__vita__ -O3
+ASFLAGS   := $(CFLAGS) $(WARNINGS) $(INCDIRS)
+
+CFLAGS    += $(WARNINGS) $(INCDIRS) $(DEFINES)
+CXXFLAGS  := $(CFLAGS) -fno-rtti -fno-exceptions
+LDFLAGS   := -Wl,-q $(LIBDIRS)
+
+PREFIX  := arm-vita-eabi
+CC      := $(PREFIX)-gcc
+CXX     := $(PREFIX)-g++
+AS      := $(PREFIX)-as
+AR      := $(PREFIX)-ar
+OBJCOPY := $(PREFIX)-objcopy
+STRIP   := $(PREFIX)-strip
+NM      := $(PREFIX)-nm
+LD      := $(CXX)
+
+all: $(TARGET_PATH) install
+
+install:
+	@mkdir -p $(EXPORTS_INCLUDE_DIR)
+	cp -u $(SRC_DIR)/zip.h $(EXPORTS_INCLUDE_DIR)
+	@mkdir -p $(EXPORTS_LIB_DIR)
+	@cp -u $(TARGET_PATH) $(EXPORTS_LIB_DIR)
+
+uninstall:
+	@rm -f $(EXPORTS_LIB_DIR)/$(TARGET).a
+
+$(TARGET_PATH): $(OBJS)
+	@mkdir -p $(dir $@)
+	$(AR) -rc $@ $^
+
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) -c -o $@ $< $(CXXFLAGS)
+
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) -c -o $@ $< $(CFLAGS)
+
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.S
+	@mkdir -p $(dir $@)
+	$(CC) -c -o $@ $< $(ASFLAGS)
+
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.s
+	@mkdir -p $(dir $@)
+	$(CC) -c -o $@ $< $(ASFLAGS)
+
+clean: uninstall
+	rm -rf $(BUILD_DIR) $(TARGET_PATH)
+
+.PHONY: clean all

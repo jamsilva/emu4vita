@@ -5,7 +5,6 @@
 #include <stdarg.h>
 
 #include <psp2/kernel/processmgr.h>
-
 #include <vita2d.h>
 
 #include "gui.h"

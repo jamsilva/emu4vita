@@ -127,10 +127,7 @@ SRC_C += \
 ifeq ($(WANT_ARCHIVE_ROM), 1)
 	SRC_C += \
 		emu/emu_archive.c \
-		archive/archive_lib.c \
-		archive/archive_zip.c \
-		archive/archive_7z.c \
-		archive/archive_rar.c
+		archive/archive_zip.c
 endif
 
 LIBS := \
@@ -168,9 +165,7 @@ LIBS := \
 
 ifeq ($(WANT_ARCHIVE_ROM), 1)
 	LIBS += \
-		-larchive \
-		-llzma \
-		-lzstd
+		-lminiz
 endif
 
 DEFINES := \
@@ -245,7 +240,7 @@ clean_files:
 create_dirs:
 	@mkdir -p $(BUILD_DIR)
 
-build-deps: build-libvita2d build-libretro_comm build-lib7zip
+build-deps: build-libvita2d build-libretro_comm build-lib7zip build-libminizip
 
 build-libvita2d: 
 	cd $(FRONTEND_DIR) && make -f Makefile.libvita2d
@@ -256,6 +251,9 @@ build-libretro_comm:
 
 build-lib7zip:
 	cd $(FRONTEND_DIR) && make -f Makefile.lib7zip EXT_DEFINES=$(SEVENZ_DEFINES)
+
+build-libminizip:
+	cd $(FRONTEND_DIR) && make -f Makefile.libminizip
 
 build-core:
 	cd $(CORE_MAKEFILE_DIR) && make -f $(CORE_MAKEFILE_NAME) $(CORE_MAKE_ARGS)

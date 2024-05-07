@@ -3,8 +3,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include <psp2/io/fcntl.h>
-
 #include "list/config_list.h"
 #include "list/cheat_list.h"
 #include "list/option_list.h"

@@ -9,7 +9,7 @@ typedef struct
     int (*openRom)(const char *archive_path, uint32_t *crc, char *name);
     int (*closeRom)();
     int (*extractRomMemory)(void **buf, size_t *size);
-    int (*extractRom)(char *extract_path);
+    int (*extractRom)(const char *extract_path);
 } ArchiveRomDriver;
 
 ArchiveRomDriver *Archive_GetDriver(const char *ext);

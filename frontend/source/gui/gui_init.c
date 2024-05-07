@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 #include <psp2/kernel/threadmgr.h>
-#include "psp2/system_param.h"
+#include <psp2/system_param.h>
 
 #include "gui.h"
 #include "file.h"
