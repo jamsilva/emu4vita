@@ -654,8 +654,8 @@ int SlidingMenu_SetItems(SlidingMenu *slidingMenu, char *const *items, int n_ite
     }
 
     int itemview_wrap_w = text_w + ITEMS_ITEMVIEW_PADDING_L * 2;
-    int listview_wrap_w = itemview_wrap_w + ITEMS_LISTVIEW_PADDING_L * 2;
     int itemview_wrap_h = n_items * itemview_h;
+    int listview_wrap_w = itemview_wrap_w + ITEMS_LISTVIEW_PADDING_L * 2;
     int listview_wrap_h = itemview_wrap_h + ITEMS_LISTVIEW_PADDING_T * 2;
 
     slidingMenu->listview_wrap_w = listview_wrap_w;

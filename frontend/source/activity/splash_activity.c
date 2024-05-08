@@ -196,7 +196,7 @@ static int onDrawActivity(GUI_Activity *activity)
 
         while (entry)
         {
-            if (itemview_y >= itemview_max_dy)
+            if (itemview_y + itemview_h > itemview_max_dy)
                 break;
 
             text = (char *)LinkedListGetEntryData(entry);

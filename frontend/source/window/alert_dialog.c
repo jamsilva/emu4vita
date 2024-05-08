@@ -146,8 +146,8 @@ static int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos)
 
     dialog->listview_scroll_y = scroll_y;
 
-    if (dialog->category == TYPE_ALERT_DIALOG_CATEGORY_MESSAGE) // 显示message时，focus_pos不能超过top_pos，否则按上时focus_pos在动，但列表不会滚动
-        dialog->focus_pos = (0 - scroll_y) / itemview_h;        // 获取top_pos，将其设置为focus_pos
+    if (dialog->category == TYPE_ALERT_DIALOG_CATEGORY_MESSAGE)
+        dialog->focus_pos = (0 - scroll_y) / itemview_h; // 将focus_pos设为top_pos
     else
         dialog->focus_pos = focus_pos;
 

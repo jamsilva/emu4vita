@@ -49,7 +49,6 @@ int ZIP_OpenRom(const char *archive_path, uint32_t *crc, char *name)
     }
 
     APP_LOG("[ZIP] ZIP_OpenRom failed: no valid rom found!\n");
-
     zip_close(current_zip);
     current_zip = NULL;
 

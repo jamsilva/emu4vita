@@ -296,7 +296,7 @@ static int moveTabBarPos(SettingWindow *st_window, int move_type)
         if (pos < 0)
             pos = 0;
         int n = 0;
-        while (!SETTING_IS_VISIBLE(menus[pos].visibility) && n < n_menus - 1) // n < n_menus - 1 防止死循环
+        while (!SETTING_IS_VISIBLE(menus[pos].visibility) && n < n_menus) // n < n_menus 防止死循环
         {
             if (pos < n_menus - 1)
                 pos++;
