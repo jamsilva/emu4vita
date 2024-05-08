@@ -17,6 +17,12 @@
 
 #define FONT_GLYPH_MARGIN 1
 
+typedef enum
+{
+	VITA2D_LOAD_PVF_FROM_FILE,
+	VITA2D_LOAD_PVF_FROM_MEM
+} vita2d_load_pvf_from;
+
 typedef struct vita2d_pvf_font_handle
 {
 	ScePvfFontId font_handle;
@@ -26,6 +32,16 @@ typedef struct vita2d_pvf_font_handle
 
 typedef struct vita2d_pvf
 {
+	vita2d_load_pvf_from load_from;
+	union
+	{
+		char *filename;
+		struct
+		{
+			const void *font_buffer;
+			unsigned int buffer_size;
+		};
+	};
 	ScePvfLibId lib_handle;
 	vita2d_pvf_font_handle *font_handle_list;
 	font_atlas *atlas;
@@ -112,9 +128,8 @@ vita2d_pvf *vita2d_load_system_pvf(int numFonts, const vita2d_system_pvf_config 
 
 	font->font_size = size;
 
-	ScePvfError errorCode;
-	ScePvfFloat32 point = scePvfPixelToPointH(font->lib_handle, size, &errorCode);
-	scePvfSetEM(font->lib_handle, 72.0f / (point * 128.0f));
+	ScePvfFloat32 vsize = scePvfPixelToPointH(font->lib_handle, size, &error);
+	scePvfSetEM(font->lib_handle, 72.0f / (vsize * 128.0f));
 	scePvfSetResolution(font->lib_handle, 128.0f, 128.0f);
 
 	vita2d_pvf_font_handle *tmp = NULL;
@@ -150,7 +165,7 @@ vita2d_pvf *vita2d_load_system_pvf(int numFonts, const vita2d_system_pvf_config 
 			goto cleanup;
 		}
 
-		scePvfSetCharSize(font_handle, point, point);
+		scePvfSetCharSize(font_handle, vsize, vsize);
 
 		memset(tmp, 0, sizeof(vita2d_pvf_font_handle));
 		tmp->font_handle = font_handle;
@@ -188,43 +203,71 @@ vita2d_pvf *vita2d_load_default_pvf(unsigned int size)
 	return vita2d_load_system_pvf(1, configs, size);
 }
 
-vita2d_pvf *vita2d_load_custom_pvf(const char *path, unsigned int size)
+static int vita2d_load_pvf_custom(vita2d_pvf *font)
 {
-	ScePvfError error;
-	vita2d_pvf *font = vita2d_load_pvf_pre(1);
+	ScePvfError error = -1;
+	ScePvfFontId font_handle;
 
-	if (!font)
-		return NULL;
+	if (font->load_from == VITA2D_LOAD_PVF_FROM_FILE)
+		font_handle = scePvfOpenUserFile(font->lib_handle, font->filename, 1, &error);
+	else if (font->load_from == VITA2D_LOAD_PVF_FROM_MEM)
+		font_handle = scePvfOpenUserMemory(font->lib_handle, (ScePvfPointer)font->font_buffer, font->buffer_size, &error);
 
-	font->font_size = size;
+	if (error != 0)
+		return 0;
+
+	ScePvfFloat32 vsize = scePvfPixelToPointH(font->lib_handle, font->font_size, &error);
+	scePvfSetEM(font->lib_handle, 72.0f / (vsize * 128.0f));
+	scePvfSetResolution(font->lib_handle, 128.0f, 128.0f);
+	scePvfSetCharSize(font_handle, vsize, vsize);
 
 	vita2d_pvf_font_handle *handle = malloc(sizeof(vita2d_pvf_font_handle));
 	if (!handle)
-	{
-		free(font);
-		return NULL;
-	}
-
-	ScePvfFontId font_handle = scePvfOpenUserFile(font->lib_handle, (char *)path, 1, &error);
-	if (error != 0)
-	{
-		scePvfDoneLib(font->lib_handle);
-		free(handle);
-		free(font);
-		return NULL;
-	}
-
-	ScePvfError errorCode;
-	ScePvfFloat32 point = scePvfPixelToPointH(font->lib_handle, size, &errorCode);
-	scePvfSetEM(font->lib_handle, 72.0f / (point * 128.0f));
-	scePvfSetResolution(font->lib_handle, 128.0f, 128.0f);
-	scePvfSetCharSize(font_handle, point, point);
+		return 0;
 
 	memset(handle, 0, sizeof(vita2d_pvf_font_handle));
 	handle->font_handle = font_handle;
 	font->font_handle_list = handle;
 
 	if (!vita2d_load_pvf_post(font))
+		return 0;
+
+	return 1;
+}
+
+vita2d_pvf *vita2d_load_pvf_file(const char *path, unsigned int size)
+{
+	vita2d_pvf *font = vita2d_load_pvf_pre(1);
+
+	if (!font)
+		return NULL;
+
+	font->load_from = VITA2D_LOAD_PVF_FROM_FILE;
+	font->font_size = size;
+	font->filename = strdup(path);
+
+	if (!vita2d_load_pvf_custom(font))
+	{
+		vita2d_free_pvf(font);
+		return NULL;
+	}
+
+	return font;
+}
+
+vita2d_pvf *vita2d_load_pvf_mem(const void *buffer, unsigned int buffer_size, unsigned int size)
+{
+	vita2d_pvf *font = vita2d_load_pvf_pre(1);
+
+	if (!font)
+		return NULL;
+
+	font->load_from = VITA2D_LOAD_PVF_FROM_MEM;
+	font->font_size = size;
+	font->font_buffer = buffer;
+	font->buffer_size = buffer_size;
+
+	if (!vita2d_load_pvf_custom(font))
 	{
 		vita2d_free_pvf(font);
 		return NULL;
@@ -248,6 +291,8 @@ void vita2d_free_pvf(vita2d_pvf *font)
 			tmp = next;
 		}
 		scePvfDoneLib(font->lib_handle);
+		if (font->load_from == VITA2D_LOAD_PVF_FROM_FILE && font->filename)
+			free(font->filename);
 		if (font->atlas)
 			font_atlas_free(font->atlas);
 		free(font);
@@ -365,11 +410,11 @@ static int generic_pvf_draw_text(vita2d_pvf *font, int draw, int *height,
 		if (draw)
 		{
 			vita2d_draw_texture_tint_part(tex,
-				pen_x + glyph.bitmap_left,
-				pen_y + font->max_ascender - glyph.bitmap_top,
-				position.x, position.y,
-				glyph.bitmap_width, glyph.bitmap_height,
-				color);
+										  pen_x + glyph.bitmap_left,
+										  pen_y + font->max_ascender - glyph.bitmap_top,
+										  position.x, position.y,
+										  glyph.bitmap_width, glyph.bitmap_height,
+										  color);
 		}
 
 		pen_x += (glyph.advance_x + FONT_GLYPH_MARGIN);

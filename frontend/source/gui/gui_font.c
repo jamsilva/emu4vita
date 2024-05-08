@@ -43,12 +43,12 @@ int GUI_InitFont()
     if (private_assets_dir)
     {
         snprintf(path, MAX_PATH_LENGTH, "%s/%s", private_assets_dir, FONT_TTF_NAME);
-        gui_font->font = vita2d_load_custom_pvf(path, gui_font->font_size);
+        gui_font->font = vita2d_load_pvf_file(path, gui_font->font_size);
     }
     if (!gui_font->font && public_assets_dir)
     {
         snprintf(path, MAX_PATH_LENGTH, "%s/%s", public_assets_dir, FONT_TTF_NAME);
-        gui_font->font = vita2d_load_custom_pvf(path, gui_font->font_size);
+        gui_font->font = vita2d_load_pvf_file(path, gui_font->font_size);
     }
 
     if (!gui_font->font)

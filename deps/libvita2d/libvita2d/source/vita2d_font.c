@@ -44,7 +44,7 @@ typedef struct vita2d_font
 	int line_space;
 } vita2d_font;
 
-static int vita2d_load_font_post(vita2d_font *font, unsigned int size)
+static int vita2d_load_font_post(vita2d_font *font)
 {
 	FT_Error error;
 
@@ -80,14 +80,13 @@ static int vita2d_load_font_post(vita2d_font *font, unsigned int size)
 	if (error != FT_Err_Ok)
 		return 0;
 
-	error = FT_Set_Pixel_Sizes(font->ftface, 0, size);
+	error = FT_Set_Pixel_Sizes(font->ftface, 0, font->font_size);
 	if (error != FT_Err_Ok)
 		return 0;
 
-	font->font_size = size;
-	font->max_height = (font->ftface->size->metrics.height >> 6) + 0.5f;
-	font->max_ascender = (font->ftface->size->metrics.ascender >> 6) + 0.5f;
-	font->max_descender = (font->ftface->size->metrics.descender >> 6) + 0.5f;
+	font->max_height = (font->ftface->size->metrics.height + 63) >> 6;
+	font->max_ascender = (font->ftface->size->metrics.ascender + 63) >> 6;
+	font->max_descender = (font->ftface->size->metrics.descender + 63) >> 6;
 
 	font->atlas = font_atlas_create(ATLAS_DEFAULT_W, ATLAS_DEFAULT_H, SCE_GXM_TEXTURE_FORMAT_U8_R111);
 	if (!font->atlas)
@@ -105,9 +104,10 @@ vita2d_font *vita2d_load_font_file(const char *filename, unsigned int size)
 	memset(font, 0, sizeof(vita2d_font));
 
 	font->load_from = VITA2D_LOAD_FONT_FROM_FILE;
+	font->font_size = size;
 	font->filename = strdup(filename);
 
-	if (!vita2d_load_font_post(font, size))
+	if (!vita2d_load_font_post(font))
 	{
 		vita2d_free_font(font);
 		return NULL;
@@ -124,10 +124,11 @@ vita2d_font *vita2d_load_font_mem(const void *buffer, unsigned int buffer_size, 
 	memset(font, 0, sizeof(vita2d_font));
 
 	font->load_from = VITA2D_LOAD_FONT_FROM_MEM;
+	font->font_size = size;
 	font->font_buffer = buffer;
 	font->buffer_size = buffer_size;
 
-	if (!vita2d_load_font_post(font, size))
+	if (!vita2d_load_font_post(font))
 	{
 		vita2d_free_font(font);
 		return NULL;

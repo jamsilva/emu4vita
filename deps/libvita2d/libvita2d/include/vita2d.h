@@ -177,7 +177,8 @@ int vita2d_pgf_get_fontsize(vita2d_pgf *font, float scale);
 
 vita2d_pvf *vita2d_load_system_pvf(int numFonts, const vita2d_system_pvf_config *configs, unsigned int size);
 vita2d_pvf *vita2d_load_default_pvf(unsigned int size);
-vita2d_pvf *vita2d_load_custom_pvf(const char *path, unsigned int size);
+vita2d_pvf *vita2d_load_pvf_file(const char *path, unsigned int size);
+vita2d_pvf *vita2d_load_pvf_mem(const void *buffer, unsigned int buffer_size, unsigned int size);
 void vita2d_free_pvf(vita2d_pvf *font);
 int vita2d_pvf_draw_text(vita2d_pvf *font, int x, int y, unsigned int color, const char *text);
 int vita2d_pvf_draw_textf(vita2d_pvf *font, int x, int y, unsigned int color, const char *text, ...);
