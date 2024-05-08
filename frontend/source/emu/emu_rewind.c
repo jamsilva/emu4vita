@@ -17,17 +17,18 @@ typedef enum RewindEventType
     TYPE_REWIND_EVENT_LOAD,
 } RewindEventType;
 
-typedef struct BlockTableEntryData
+typedef struct RewindDiffMap
 {
     size_t offset;
     size_t size;
-} BlockTableEntryData;
+} RewindDiffMap;
 
 typedef struct RewindState
 {
-    void *block_data;
-    size_t block_size;
-    LinkedList *table_list;
+    void *diff_data;
+    size_t diff_size;
+    size_t diff_nmaps;
+    RewindDiffMap *diff_maps;
     size_t state_size;
     void *parent_data;
     size_t parent_size;
@@ -50,11 +51,11 @@ static void freeRewindEntryData(void *data)
     {
         RewindState *state = (RewindState *)data;
 
-        if (state->block_data)
-            free(state->block_data);
+        if (state->diff_data)
+            free(state->diff_data);
 
-        if (state->table_list)
-            LinkedListDestroy(state->table_list);
+        if (state->diff_maps)
+            free(state->diff_maps);
 
         if (state->parent_data) // 如果无其它条目在使用parent_data，释放parent_data
         {
@@ -95,11 +96,6 @@ static RewindState *RewindCreateState(void *current_data, size_t current_size, v
     state->parent_data = parent_data;
     state->parent_size = parent_size;
 
-    state->table_list = NewLinkedList();
-    if (!state->table_list)
-        goto SAVE_FULL;
-    LinkedListSetFreeEntryDataCallback(state->table_list, free);
-
     uint64_t *current_data64 = (uint64_t *)current_data;
     uint64_t *parent_data64 = (uint64_t *)parent_data;
     size_t compare_size = MIN(current_size, parent_size);
@@ -107,75 +103,114 @@ static RewindState *RewindCreateState(void *current_data, size_t current_size, v
     size_t remaining_size = compare_size % compare_step;
     size_t main_size = compare_size - remaining_size;
     size_t remaining_offset = main_size;
-    size_t max_total_diff_size = parent_size / 10;
+    size_t max_diff_num = (parent_size / 10) / sizeof(uint64_t);
+    size_t total_diff_num = 0;
+    size_t max_diff_size = max_diff_num * sizeof(uint64_t);
     size_t total_diff_size = 0;
+    size_t max_diff_nmaps = 1024;
+    size_t total_diff_nmaps = 0;
     size_t diff_size = 0;
     size_t diff_offset = 0;
+
+    state->diff_data = malloc(max_diff_size);
+    if (!state->diff_data)
+        goto SAVE_FULL;
+    state->diff_maps = (RewindDiffMap *)malloc(max_diff_nmaps * sizeof(RewindDiffMap));
+    if (!state->diff_maps)
+        goto SAVE_FULL;
+    uint64_t *diff_data64 = (uint64_t *)state->diff_data;
+    RewindDiffMap *diff_maps = state->diff_maps;
 
     int i;
     for (i = 0; i < main_size / compare_step; i++)
     {
         if (current_data64[i] != parent_data64[i])
         {
+            if (total_diff_num >= max_diff_num)
+                goto SAVE_FULL;
+            diff_data64[total_diff_num++] = current_data64[i];
             if (diff_size == 0)
                 diff_offset = i * compare_step;
             diff_size += compare_step;
             total_diff_size += compare_step;
-            if (total_diff_size > max_total_diff_size)
-                goto SAVE_FULL;
         }
         else
         {
             if (diff_size > 0)
             {
-                BlockTableEntryData *data = (BlockTableEntryData *)calloc(1, sizeof(BlockTableEntryData));
-                if (!data)
-                    goto SAVE_FULL;
-                data->size = diff_size;
-                data->offset = diff_offset;
-                LinkedListAdd(state->table_list, data);
+                if (total_diff_nmaps >= max_diff_nmaps)
+                {
+                    max_diff_nmaps += 1024; // 预分配不够时每次增加1024个进行realloc
+                    diff_maps = (RewindDiffMap *)realloc(state->diff_maps, max_diff_nmaps * sizeof(RewindDiffMap));
+                    if (!diff_maps)
+                        goto SAVE_FULL;
+                    else
+                        state->diff_maps = diff_maps;
+                }
+                diff_maps[total_diff_nmaps].size = diff_size;
+                diff_maps[total_diff_nmaps].offset = diff_offset;
+                ++total_diff_nmaps;
                 diff_size = 0;
             }
         }
     }
 
+    // 如果当前存档大于父存档，复制多出的部分
     if (current_size > parent_size)
         remaining_size += (current_size - parent_size);
 
-    total_diff_size += remaining_size;
-    if (total_diff_size > max_total_diff_size)
+    if (total_diff_size + remaining_size > max_diff_size)
         goto SAVE_FULL;
 
-    if (diff_size > 0) // main_size里剩余的未保存的
+    if (remaining_size > 0)
     {
-        remaining_size += diff_size;
-        remaining_offset = diff_offset;
+        memcpy(state->diff_data + total_diff_size, current_data + remaining_offset, remaining_size);
+        total_diff_size += remaining_size;
+    }
+
+    state->diff_size = total_diff_size;
+    if (state->diff_size < max_diff_size) // realloc减少内存占用
+    {
+        max_diff_size = state->diff_size;
+        diff_data64 = (uint64_t *)realloc(state->diff_data, max_diff_size);
+        if (!diff_data64)
+            goto SAVE_FULL;
+        else
+            state->diff_data = diff_data64;
+    }
+
+    // 如果 diff_size > 0 则 main_size 里有剩余未保存到映射表里
+    if (diff_size > 0)
+    {
+        remaining_size += diff_size;    // 增加大小
+        remaining_offset = diff_offset; // 回退偏移
     }
 
     if (remaining_size > 0)
     {
-        BlockTableEntryData *data = (BlockTableEntryData *)calloc(1, sizeof(BlockTableEntryData));
-        if (!data)
-            goto SAVE_FULL;
-        data->size = remaining_size;
-        data->offset = remaining_offset;
-        LinkedListAdd(state->table_list, data);
+        if (total_diff_nmaps >= max_diff_nmaps)
+        {
+            max_diff_nmaps = total_diff_nmaps + 1;
+            diff_maps = (RewindDiffMap *)realloc(state->diff_maps, max_diff_nmaps * sizeof(RewindDiffMap));
+            if (!diff_maps)
+                goto SAVE_FULL;
+            else
+                state->diff_maps = diff_maps;
+        }
+        diff_maps[total_diff_nmaps].size = remaining_size;
+        diff_maps[total_diff_nmaps].offset = remaining_offset;
+        ++total_diff_nmaps;
     }
 
-    state->block_size = total_diff_size;
-    state->block_data = malloc(state->block_size);
-    if (!state->block_data)
-        goto SAVE_FULL;
-
-    // 保存有差异的数据块
-    size_t block_offset = 0;
-    LinkedListEntry *entry = LinkedListHead(state->table_list);
-    while (entry)
+    state->diff_nmaps = total_diff_nmaps;
+    if (state->diff_nmaps < max_diff_nmaps) // realloc减少内存占用
     {
-        BlockTableEntryData *data = (BlockTableEntryData *)LinkedListGetEntryData(entry);
-        memcpy(state->block_data + block_offset, current_data + data->offset, data->size);
-        block_offset += data->size;
-        entry = LinkedListNext(entry);
+        max_diff_nmaps = state->diff_nmaps;
+        diff_maps = (RewindDiffMap *)realloc(state->diff_maps, max_diff_nmaps * sizeof(RewindDiffMap));
+        if (!diff_maps)
+            goto SAVE_FULL;
+        else
+            state->diff_maps = diff_maps;
     }
 
     return state;
@@ -183,15 +218,15 @@ static RewindState *RewindCreateState(void *current_data, size_t current_size, v
 SAVE_FULL:
     if (state)
     {
-        if (state->block_data)
+        if (state->diff_data)
         {
-            free(state->block_data);
-            state->block_data = NULL;
+            free(state->diff_data);
+            state->diff_data = NULL;
         }
-        if (state->table_list)
+        if (state->diff_maps)
         {
-            LinkedListDestroy(state->table_list);
-            state->table_list = NULL;
+            free(state->diff_maps);
+            state->diff_maps = NULL;
         }
         state->state_size = current_size;
         state->parent_data = current_data;
@@ -205,7 +240,7 @@ static int RewindGetStateData(RewindState *state, void **data, size_t *size)
     if (!state || !state->parent_data || !data || !size)
         return -1;
 
-    if (!state->block_data || !state->table_list) // 是个完整的存档
+    if (!state->diff_data || !state->diff_maps) // 是个完整的存档
     {
         *data = state->parent_data;
         *size = state->parent_size;
@@ -221,14 +256,14 @@ static int RewindGetStateData(RewindState *state, void **data, size_t *size)
     memcpy(state_data, state->parent_data, MIN(state_size, state->parent_size));
 
     // 覆盖有差异的数据块
-    size_t block_offset = 0;
-    LinkedListEntry *entry = LinkedListHead(state->table_list);
-    while (entry)
+    size_t offset = 0;
+    RewindDiffMap *map;
+    int i;
+    for (i = 0; i < state->diff_nmaps; i++)
     {
-        BlockTableEntryData *data = (BlockTableEntryData *)LinkedListGetEntryData(entry);
-        memcpy(state_data + data->offset, state->block_data + block_offset, data->size);
-        block_offset += data->size;
-        entry = LinkedListNext(entry);
+        map = &state->diff_maps[i];
+        memcpy(state_data + map->offset, state->diff_data + offset, map->size);
+        offset += map->size;
     }
 
     *data = state_data;
@@ -296,7 +331,6 @@ static int RewindSaveState()
 
     last_rewind_event = TYPE_REWIND_EVENT_SAVE;
     last_save_micros = sceKernelGetProcessTimeWide();
-    // printf("[REWIND] RewindSaveState: index: %d, block_size: %u, table_length: %d, parent_size: %u\n", LinkedListGetLength(rewind_list), state->block_size, LinkedListGetLength(state->table_list), state->parent_size);
 
 END:
     if (state_data && (!state || state->parent_data != state_data))
@@ -347,7 +381,6 @@ static int RewindLoadState()
 
     last_rewind_event = TYPE_REWIND_EVENT_LOAD;
     last_save_micros = sceKernelGetProcessTimeWide();
-    // printf("[REWIND] RewindLoadState: index: %d, block_size: %u, table_length: %d, parent_size: %u\n", LinkedListGetLength(rewind_list), state->block_size, LinkedListGetLength(state->table_list), state->parent_size);
 
 END:
     if (state_data && (!state || state->parent_data != state_data))
