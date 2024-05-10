@@ -18,6 +18,8 @@
 #define MAX_GAME_RUN_SPEED 2.0f
 #define STEP_GAME_RUN_SPEED 0.5f
 
+extern void Retro_EnvironmentClean();
+
 static SceKernelLwMutexWork game_run_mutex = {0};
 static EmuGameInfo game_info = {0};
 static SceUID game_run_thid = -1;
@@ -488,6 +490,8 @@ int Emu_UnloadGame()
         Emu_DeinitInput();
         Emu_DeinitCheat();
         Emu_DeinitRewind();
+
+        Retro_EnvironmentClean();
 
         Emu_UnlockRunGameMutex();
         sceKernelDeleteLwMutex(&game_run_mutex);

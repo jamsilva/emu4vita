@@ -203,11 +203,19 @@ static bool setDiskControlExtCallback(const struct retro_disk_control_ext_callba
     return true;
 }
 
-static bool setMemoryMap(const struct retro_memory_map *mmaps)
+static void cleanMemoryMaps(struct retro_memory_map *mmaps)
 {
-    if (core_memory_maps.descriptors)
-        free((void *)core_memory_maps.descriptors);
-    core_memory_maps.num_descriptors = 0;
+    if (mmaps)
+    {
+        if (mmaps->descriptors)
+            free((void *)mmaps->descriptors);
+        mmaps->num_descriptors = 0;
+    }
+}
+
+static bool setMemoryMaps(const struct retro_memory_map *mmaps)
+{
+    cleanMemoryMaps(&core_memory_maps);
 
     if (!mmaps)
         return false;
@@ -224,6 +232,11 @@ static bool setMemoryMap(const struct retro_memory_map *mmaps)
     core_memory_maps.num_descriptors = mmaps->num_descriptors;
 
     return true;
+}
+
+void Retro_EnvironmentClean()
+{
+    cleanMemoryMaps(&core_memory_maps);
 }
 
 bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
@@ -450,7 +463,7 @@ bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
     {
         APP_LOG("[RETRO] RETRO_ENVIRONMENT_SET_MEMORY_MAPS\n");
         const struct retro_memory_map *mmaps = (const struct retro_memory_map *)data;
-        return setMemoryMap(mmaps);
+        return setMemoryMaps(mmaps);
     }
     break;
 
