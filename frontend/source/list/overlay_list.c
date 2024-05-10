@@ -283,7 +283,7 @@ int OverlayListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
             {
                 // printf("readLine: %s\n", line);
                 readLine(line, &key, &value);
-                // printf("setEntryData: key: %s, value: %s\n", key ? key : "null", value ? value : "null");
+                printf("setEntryData: key: %s, value: %s\n", key ? key : "null", value ? value : "null");
                 setEntryData(list, &data, key, value);
                 free(line);
                 line = NULL;

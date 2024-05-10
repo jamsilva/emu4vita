@@ -17,12 +17,12 @@ int MakeParentDir(char *parent_dir, const char *path, int size);
 int MakeFileName(char *name, const char *path, int size);
 int MakeBaseName(char *name, const char *path, int size);
 
-int ReadFile(const char *file, void *buffer, size_t size);
-int WriteFile(const char *file, const void *buffer, size_t size);
-int AllocateReadFile(const char *file, void **buffer, size_t *buffersize);
-int64_t ReadFileEx(const char *file, const void *buffer, size_t size);
-int64_t WriteFileEx(const char *file, const void *buffer, size_t size);
-int64_t AllocateReadFileEx(const char *file, void **buffer, size_t *buffersize);
+int64_t ReadFileDesc(int fd, const void *buffer, size_t size);
+int64_t WriteFileDesc(int fd, const void *buffer, size_t size);
+int64_t AllocateReadFileDesc(int fd, void **buffer, size_t size);
+int64_t ReadFile(const char *file, const void *buffer, size_t size);
+int64_t WriteFile(const char *file, const void *buffer, size_t size);
+int64_t AllocateReadFile(const char *file, void **buffer, size_t *buffersize);
 
 int CheckFileExist(const char *file);
 int CheckFolderExist(const char *folder);

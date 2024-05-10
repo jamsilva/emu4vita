@@ -150,69 +150,15 @@ int MakeBaseName(char *name, const char *path, int size)
     return MakeBaseNameEx(name, size, path, strlen(path));
 }
 
-int ReadFile(const char *file, void *buffer, size_t size)
+int64_t ReadFileDesc(int fd, const void *buffer, size_t size)
 {
-    SceUID fd = sceIoOpen(file, SCE_O_RDONLY, 0);
-    if (fd < 0)
-        return fd;
-
-    int read = sceIoRead(fd, buffer, size);
-
-    sceIoClose(fd);
-    return read;
-}
-
-int WriteFile(const char *file, const void *buffer, size_t size)
-{
-    SceUID fd = sceIoOpen(file, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
-    if (fd < 0)
-        return fd;
-
-    int written = sceIoWrite(fd, buffer, size);
-
-    sceIoClose(fd);
-    return written;
-}
-
-int AllocateReadFile(const char *file, void **buffer, size_t *buffersize)
-{
-    SceUID fd = sceIoOpen(file, SCE_O_RDONLY, 0);
-    if (fd < 0)
-        return fd;
-
-    int size = sceIoLseek32(fd, 0, SCE_SEEK_END);
-    sceIoLseek32(fd, 0, SCE_SEEK_SET);
-    if (size <= 0)
-    {
-        sceIoClose(fd);
-        return -1;
-    }
-
-    char *buf = (char *)malloc(size);
-    if (!buf)
-    {
-        sceIoClose(fd);
-        return -1;
-    }
-
-    int read = sceIoRead(fd, buf, size);
-    sceIoClose(fd);
-
-    *buffer = buf;
-    if (buffersize)
-        *buffersize = size;
-    return read;
-}
-
-int64_t ReadFileEx(const char *file, const void *buffer, size_t size)
-{
-    SceUID fd = sceIoOpen(file, SCE_O_RDONLY, 0);
     if (fd < 0)
         return fd;
 
     char *buf = (char *)buffer;
     size_t remaining = size;
     int transfer = TRANSFER_SIZE;
+    int read;
 
     while (remaining > 0)
     {
@@ -221,32 +167,28 @@ int64_t ReadFileEx(const char *file, const void *buffer, size_t size)
         else
             transfer = TRANSFER_SIZE;
 
-        int read = sceIoRead(fd, buf, transfer);
+        read = sceIoRead(fd, buf, transfer);
         if (read < 0)
-        {
-            sceIoClose(fd);
             return read;
-        }
         if (read == 0)
             break;
 
         buf += read;
         remaining -= read;
     }
-    sceIoClose(fd);
 
     return size - remaining;
 }
 
-int64_t WriteFileEx(const char *file, const void *buffer, size_t size)
+int64_t WriteFileDesc(int fd, const void *buffer, size_t size)
 {
-    SceUID fd = sceIoOpen(file, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
     if (fd < 0)
         return fd;
 
     char *buf = (char *)buffer;
     size_t remaining = size;
     int transfer = TRANSFER_SIZE;
+    int written;
 
     while (remaining > 0)
     {
@@ -255,80 +197,91 @@ int64_t WriteFileEx(const char *file, const void *buffer, size_t size)
         else
             transfer = TRANSFER_SIZE;
 
-        int written = sceIoWrite(fd, buf, transfer);
+        written = sceIoWrite(fd, buf, transfer);
         if (written < 0)
-        {
-            sceIoClose(fd);
             return written;
-        }
         if (written == 0)
             break;
 
         buf += written;
         remaining -= written;
     }
-    sceIoClose(fd);
 
     return size - remaining;
 }
 
-int64_t AllocateReadFileEx(const char *file, void **buffer, size_t *buffersize)
+int64_t AllocateReadFileDesc(int fd, void **buffer, size_t size)
 {
-    SceUID fd = sceIoOpen(file, SCE_O_RDONLY, 0);
+    if (fd < 0 || !buffer)
+        return fd;
+
+    void *buf = malloc(size);
+    if (!buf)
+        return -1;
+
+    int64_t res = ReadFileDesc(fd, buf, size);
+    if (res < 0)
+    {
+        free(buf);
+        buf = NULL;
+    }
+
+    *buffer = buf;
+    return res;
+}
+
+int64_t ReadFile(const char *file, const void *buffer, size_t size)
+{
+    int fd = sceIoOpen(file, SCE_O_RDONLY, 0);
     if (fd < 0)
         return fd;
 
-    int64_t size = sceIoLseek32(fd, 0, SCE_SEEK_END);
-    sceIoLseek32(fd, 0, SCE_SEEK_SET);
+    int64_t res = ReadFileDesc(fd, buffer, size);
+    sceIoClose(fd);
+
+    return res;
+}
+
+int64_t WriteFile(const char *file, const void *buffer, size_t size)
+{
+    int fd = sceIoOpen(file, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
+    if (fd < 0)
+        return fd;
+
+    int64_t res = WriteFileDesc(fd, buffer, size);
+    sceIoClose(fd);
+
+    return res;
+}
+
+int64_t AllocateReadFile(const char *file, void **buffer, size_t *buffersize)
+{
+    int fd = sceIoOpen(file, SCE_O_RDONLY, 0);
+    if (fd < 0)
+        return fd;
+
+    int64_t size = sceIoLseek(fd, 0, SCE_SEEK_END);
     if (size <= 0)
     {
         sceIoClose(fd);
         return -1;
     }
 
-    char *buf = (char *)malloc(size);
-    if (!buf)
-    {
-        sceIoClose(fd);
-        return -1;
-    }
-
     sceIoLseek(fd, 0, SCE_SEEK_SET);
-    char *pbuf = buf;
-    size_t remaining = size;
-    int transfer = TRANSFER_SIZE;
-
-    while (remaining > 0)
-    {
-        if (remaining < TRANSFER_SIZE)
-            transfer = remaining;
-        else
-            transfer = TRANSFER_SIZE;
-
-        int read = sceIoRead(fd, pbuf, transfer);
-        if (read < 0)
-        {
-            free(buf);
-            sceIoClose(fd);
-            return read;
-        }
-        if (read == 0)
-            break;
-
-        pbuf += read;
-        remaining -= read;
-    }
+    int64_t res = AllocateReadFileDesc(fd, buffer, size);
+    if (res < 0)
+        size = 0;
     sceIoClose(fd);
 
-    *buffer = buf;
     if (buffersize)
         *buffersize = size;
-    return size - remaining;
+
+    return res;
 }
 
 int GetFileSize(const char *file)
 {
-    SceUID fd = sceIoOpen(file, SCE_O_RDONLY, 0);
+    int fd = sceIoOpen(file, SCE_O_RDONLY, 0);
     if (fd < 0)
         return fd;
 

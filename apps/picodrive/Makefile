@@ -6,7 +6,7 @@ APP_DIR_NAME     := PicoDrive
 CORE_FILE_NAME   := picodrive
 
 SFO_TITLE_NAME   := PicoDrive
-SFO_TITLE_ID     := PRCODRIVE
+SFO_TITLE_ID     := PICODRIVE
 
 CORE_SOFTWARE    := Sega\ -\ MS/MD/CD/32x
 

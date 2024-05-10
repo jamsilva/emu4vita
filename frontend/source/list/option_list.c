@@ -120,7 +120,7 @@ int OptionListSaveConfig(LinkedList *list, const char *path)
     if (!list)
         return -1;
 
-    SceUID fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
+    int fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
     if (fd < 0)
         return fd;
 

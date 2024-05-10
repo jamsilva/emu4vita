@@ -11,6 +11,7 @@ int Emu_LoadCheatOption();
 int Emu_SaveCheatOption();
 int Emu_ApplyCheatOption();
 
+int Emu_ResetCheat();
 int Emu_InitCheat();
 int Emu_DeinitCheat();
 

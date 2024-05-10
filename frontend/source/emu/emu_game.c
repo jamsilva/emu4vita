@@ -21,7 +21,8 @@
 static SceKernelLwMutexWork game_run_mutex = {0};
 static EmuGameInfo game_info = {0};
 static SceUID game_run_thid = -1;
-static int game_run = 0, game_running = 0, game_exiting = 0, game_loading = 0, game_reloading = 0, game_loaded = 0;
+static int game_run = 0, game_loaded = 0;
+static int game_running = 0, game_exiting = 0, game_loading = 0, game_reloading = 0, game_resetting = 0;
 static EmuGameEventAction game_event_action = EMU_GAME_EVENT_ACTION_NONE;
 static float game_run_speed = 1.0f;
 static void *game_rom_data = NULL;
@@ -37,9 +38,9 @@ int Emu_MakeCurrentGamePath(char *path)
     return 0;
 }
 
-int Emu_IsGameRunning()
+int Emu_IsGameLoaded()
 {
-    return game_running;
+    return game_loaded;
 }
 
 int Emu_IsGameLoading()
@@ -47,9 +48,14 @@ int Emu_IsGameLoading()
     return game_loading;
 }
 
-int Emu_IsGameLoaded()
+int Emu_IsGameRunning()
 {
-    return game_loaded;
+    return game_running;
+}
+
+int Emu_IsGameResetting()
+{
+    return game_resetting;
 }
 
 int Emu_IsGameExiting()
@@ -153,8 +159,12 @@ void Emu_ResetGame()
 {
     if (game_loaded)
     {
+        game_resetting = 1;
         retro_reset();
+        retro_run();
         Emu_CleanAudio();
+        Emu_ResetCheat();
+        game_resetting = 0;
     }
 }
 
@@ -320,7 +330,7 @@ static int loadGameFromMemory(const char *path)
     else
 #endif
     {
-        if (AllocateReadFileEx(path, &game_rom_data, &size) < 0)
+        if (AllocateReadFile(path, &game_rom_data, &size) < 0)
             return -1;
     }
 
@@ -395,8 +405,8 @@ int Emu_LoadGame()
     retro_get_system_av_info(&core_system_av_info);
     Emu_SetRunSpeed(1.0f);
     Retro_SetControllerPortDevices();
-    Emu_LoadSrm(); // Load srm
-    retro_run();   // Run one frame to fix some bug for savestate
+    Emu_LoadSrm(); // Auto load srm
+    retro_run();   // Run one frame to fix some bug
 
     if (!game_reloading) // 重载游戏的话不加载存档
     {
@@ -407,7 +417,9 @@ int Emu_LoadGame()
                 state_num = -1;
         }
         if (state_num >= -1)
+        {
             Emu_LoadState(state_num);
+        }
     }
 
     Emu_InitCheat();

@@ -29,9 +29,10 @@ typedef struct EmuGameInfo
 int Emu_MakeCurrentGameName(char *name);
 int Emu_MakeCurrentGamePath(char *path);
 
-int Emu_IsGameRunning();
-int Emu_IsGameLoading();
 int Emu_IsGameLoaded();
+int Emu_IsGameLoading();
+int Emu_IsGameRunning();
+int Emu_IsGameResetting();
 int Emu_IsGameExiting();
 
 void Emu_SetRunSpeed(float speed);

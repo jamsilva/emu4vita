@@ -51,7 +51,7 @@ void retroLogCallback(enum retro_log_level level, const char *fmt, ...)
     if (!app_config.core_log)
         return;
 
-    SceUID fd = sceIoOpen((CORE_LOG_PATH), SCE_O_WRONLY | SCE_O_CREAT | SCE_O_APPEND, 0777);
+    int fd = sceIoOpen((CORE_LOG_PATH), SCE_O_WRONLY | SCE_O_CREAT | SCE_O_APPEND, 0777);
     if (fd < 0)
         return;
 
@@ -131,23 +131,16 @@ static bool getCurrentSoftwareFramebuffer(struct retro_framebuffer *fb)
 
 static bool setCoreOptionsUpdateDisplayCallback(struct retro_core_options_update_display_callback *cb)
 {
-    if (core_options_update_display_callback)
-    {
-        free(core_options_update_display_callback);
-        core_options_update_display_callback = NULL;
-    }
+    core_options_update_display_callback.callback = NULL;
+
     if (!cb)
         return false;
 
-    core_options_update_display_callback = malloc(sizeof(struct retro_core_options_update_display_callback));
-    if (!core_options_update_display_callback)
-        return false;
+    core_options_update_display_callback.callback = cb->callback;
 
-    memcpy(core_options_update_display_callback, cb, sizeof(struct retro_core_options_update_display_callback));
-
-    if (core_options_display_need_update && core_options_update_display_callback->callback)
+    if (core_options_display_need_update && core_options_update_display_callback.callback)
     {
-        core_options_update_display_callback->callback();
+        core_options_update_display_callback.callback();
         core_options_display_need_update = 0;
     }
 
@@ -161,13 +154,13 @@ static bool setDiskControlCallback(const struct retro_disk_control_callback *cb)
         free(core_disk_control_ext_callback);
         core_disk_control_ext_callback = NULL;
     }
+
     if (!cb)
         return false;
 
-    core_disk_control_ext_callback = malloc(sizeof(struct retro_disk_control_ext_callback));
+    core_disk_control_ext_callback = calloc(1, sizeof(struct retro_disk_control_ext_callback));
     if (!core_disk_control_ext_callback)
         return false;
-    memset(core_disk_control_ext_callback, 0, sizeof(struct retro_disk_control_ext_callback));
 
     core_disk_control_ext_callback->set_eject_state = cb->set_eject_state;
     core_disk_control_ext_callback->get_eject_state = cb->get_eject_state;
@@ -187,13 +180,13 @@ static bool setDiskControlExtCallback(const struct retro_disk_control_ext_callba
         free(core_disk_control_ext_callback);
         core_disk_control_ext_callback = NULL;
     }
+
     if (!cb)
         return false;
 
-    core_disk_control_ext_callback = malloc(sizeof(struct retro_disk_control_ext_callback));
+    core_disk_control_ext_callback = calloc(1, sizeof(struct retro_disk_control_ext_callback));
     if (!core_disk_control_ext_callback)
         return false;
-    memset(core_disk_control_ext_callback, 0, sizeof(struct retro_disk_control_ext_callback));
 
     core_disk_control_ext_callback->set_eject_state = cb->set_eject_state;
     core_disk_control_ext_callback->get_eject_state = cb->get_eject_state;
@@ -206,6 +199,29 @@ static bool setDiskControlExtCallback(const struct retro_disk_control_ext_callba
     core_disk_control_ext_callback->set_initial_image = cb->set_initial_image;
     core_disk_control_ext_callback->get_image_path = cb->get_image_path;
     core_disk_control_ext_callback->get_image_label = cb->get_image_label;
+
+    return true;
+}
+
+static bool setMemoryMap(const struct retro_memory_map *mmaps)
+{
+    if (core_memory_maps.descriptors)
+        free((void *)core_memory_maps.descriptors);
+    core_memory_maps.num_descriptors = 0;
+
+    if (!mmaps)
+        return false;
+
+    struct retro_memory_descriptor *descriptors = calloc(mmaps->num_descriptors, sizeof(struct retro_memory_descriptor));
+    if (!descriptors)
+        return false;
+
+    int i;
+    for (i = 0; i < mmaps->num_descriptors; i++)
+        memcpy(&descriptors[i], &mmaps->descriptors[i], sizeof(struct retro_memory_descriptor));
+
+    core_memory_maps.descriptors = descriptors;
+    core_memory_maps.num_descriptors = mmaps->num_descriptors;
 
     return true;
 }
@@ -332,7 +348,6 @@ bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
     {
         APP_LOG("[RETRO] RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2\n");
         Retro_SetOptionListFromOptions(data, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2);
-
         return false;
     }
     break;
@@ -341,7 +356,6 @@ bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
     {
         APP_LOG("[RETRO] RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL\n");
         Retro_SetOptionListFromOptions(data, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL);
-
         return false;
     }
     break;
@@ -429,6 +443,14 @@ bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
         APP_LOG("[RETRO] RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE\n");
         const struct retro_disk_control_ext_callback *cb = (const struct retro_disk_control_ext_callback *)data;
         return setDiskControlExtCallback(cb);
+    }
+    break;
+
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
+    {
+        APP_LOG("[RETRO] RETRO_ENVIRONMENT_SET_MEMORY_MAPS\n");
+        const struct retro_memory_map *mmaps = (const struct retro_memory_map *)data;
+        return setMemoryMap(mmaps);
     }
     break;
 

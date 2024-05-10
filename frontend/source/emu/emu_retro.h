@@ -15,9 +15,10 @@
 extern char core_assets_dir[MAX_PATH_LENGTH];
 extern char core_system_dir[MAX_PATH_LENGTH];
 
-extern struct retro_core_options_update_display_callback *core_options_update_display_callback;
+extern struct retro_core_options_update_display_callback core_options_update_display_callback;
 extern struct retro_disk_control_ext_callback *core_disk_control_ext_callback;
 
+extern struct retro_memory_map core_memory_maps;
 extern struct retro_system_info core_system_info;
 extern struct retro_system_av_info core_system_av_info;
 extern enum retro_pixel_format core_pixel_format;

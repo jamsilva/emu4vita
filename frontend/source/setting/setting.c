@@ -345,7 +345,7 @@ int Setting_SetOverlayOption(LinkedList *list)
 {
     if (!list)
         return -1;
-
+    
     StrArrayOption *option = Setting_GetOverlaySelectOption();
     if (!option)
         return -1;
@@ -362,6 +362,8 @@ int Setting_SetOverlayOption(LinkedList *list)
 
     names[0].lang = LANG_NONE; // The first one is none
 
+    printf("Setting_SetOverlayOption: length=%d\n", ls_length);
+
     LinkedListEntry *entry = LinkedListHead(list);
 
     int i;
@@ -372,7 +374,7 @@ int Setting_SetOverlayOption(LinkedList *list)
         OverlayListEntryData *data = (OverlayListEntryData *)LinkedListGetEntryData(entry);
         if (data->name)
         {
-            // printf("overlay_option: name = %s\n", data->name);
+            printf("overlay_option: name = %s\n", data->name);
             names[i].string = (char *)malloc(strlen(data->name) + 1);
             if (names[i].string)
                 strcpy(names[i].string, data->name);

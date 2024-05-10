@@ -35,7 +35,7 @@ int APP_LOG(const char *text, ...)
     printf(buf);
 #endif
 
-    SceUID fd = sceIoOpen((APP_LOG_PATH), SCE_O_WRONLY | SCE_O_CREAT | SCE_O_APPEND, 0777);
+    int fd = sceIoOpen((APP_LOG_PATH), SCE_O_WRONLY | SCE_O_CREAT | SCE_O_APPEND, 0777);
     if (fd < 0)
         return fd;
 

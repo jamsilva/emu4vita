@@ -167,7 +167,7 @@ static void refreshStateEntry(int num)
     cleanStateEntry(num);
 
     MakeSavestatePath(path, num);
-    SceUID fd = sceIoOpen(path, SCE_O_RDONLY, 0);
+    int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
     if (fd < 0)
         return;
 
@@ -187,7 +187,7 @@ static void refreshStateEntry(int num)
     if (state_entries[num].tex)
     {
         sceIoLseek(fd, header.preview_offset, SCE_SEEK_SET);
-        sceIoRead(fd, GUI_GetTextureDatap(state_entries[num].tex), header.preview_size);
+        ReadFileDesc(fd, GUI_GetTextureDatap(state_entries[num].tex), header.preview_size);
     }
 
     // Set file stat
@@ -243,7 +243,7 @@ void Setting_DrawState()
 {
     int layout_x = 0, layout_y = 0;
     int layout_w = 0, layout_h = 0;
-    int preview_w = 0, preview_h = 0;
+    unsigned int preview_w = 0, preview_h = 0;
 
     updateStateSrcoll();
 
@@ -609,9 +609,9 @@ int Setting_DeinitState()
     return 0;
 }
 
-int Setting_GetStatePreviewSize(int *width, int *height)
+int Setting_GetStatePreviewSize(unsigned int *width, unsigned int *height)
 {
-    int h = STATE_PREVIEW_HEIGHT;
+    unsigned h = STATE_PREVIEW_HEIGHT;
     if (height)
         *height = h;
     if (width)

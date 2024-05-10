@@ -10,6 +10,6 @@ void Setting_CtrlState();
 void Setting_SetStateSelectId(int id);
 int Setting_GetStateSelectId();
 
-int Setting_GetStatePreviewSize(int *width, int *height);
+int Setting_GetStatePreviewSize(unsigned int *width, unsigned int *height);
 
 #endif

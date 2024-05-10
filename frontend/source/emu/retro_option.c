@@ -41,8 +41,8 @@ int Retro_SetCoreOptionsDisplay(const struct retro_core_option_display *option_d
 
 void Retro_UpdateCoreOptionsDisplay()
 {
-    if (core_options_update_display_callback && core_options_update_display_callback->callback)
-        core_options_update_display_callback->callback();
+    if (core_options_update_display_callback.callback)
+        core_options_update_display_callback.callback();
     else
         Retro_RequestUpdateOptionsDisplay();
 }

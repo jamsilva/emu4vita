@@ -242,7 +242,7 @@ void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
     *height = new_height;
 }
 
-uint32_t *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint64_t *size, int rotate, int use_shader)
+void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint64_t *size, int rotate, int use_shader)
 {
     if (!video_okay || !video_texture)
         return NULL;
@@ -362,7 +362,7 @@ int Emu_SaveVideoScreenshot(char *path)
     }
 
     uint64_t screenshot_size = 0;
-    uint32_t *screenshot_buf = Emu_GetVideoScreenshotData(&screenshot_width, &screenshot_height, &screenshot_size, rotate, 0);
+    void *screenshot_buf = Emu_GetVideoScreenshotData(&screenshot_width, &screenshot_height, &screenshot_size, rotate, 0);
     if (!screenshot_buf)
         return -1;
 

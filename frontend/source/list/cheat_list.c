@@ -83,70 +83,54 @@ static int checkCheatConfig(CheatListEntryData *data, int idx, char *key, char *
     // {
     //    data->enable = StringToBoolean(value);
     // }
+    else if (strcmp(p, "handler") == 0)
+    {
+        data->handler = StringToDecimal(value);
+    }
+    else if (strcmp(p, "cheat_type") == 0)
+    {
+        data->cheat_type = StringToDecimal(value);
+    }
+    else if (strcmp(p, "value") == 0)
+    {
+        data->value = StringToDecimal(value);
+    }
+    else if (strcmp(p, "big_endian") == 0)
+    {
+        data->big_endian = StringToBoolean(value);
+    }
+    else if (strcmp(p, "memory_search_size") == 0)
+    {
+        data->memory_search_size = StringToDecimal(value);
+    }
     else if (strcmp(p, "address") == 0)
     {
         data->address = StringToDecimal(value);
     }
     else if (strcmp(p, "address_bit_position") == 0)
     {
-        data->address_bit_position = StringToDecimal(value);
-    }
-    else if (strcmp(p, "big_endian") == 0)
-    {
-        data->big_endian = StringToBoolean(value);
-    }
-    else if (strcmp(p, "cheat_type") == 0)
-    {
-        data->cheat_type = StringToDecimal(value);
-    }
-    else if (strcmp(p, "handler") == 0)
-    {
-        data->handler = StringToDecimal(value);
-    }
-    else if (strcmp(p, "memory_search_size") == 0)
-    {
-        data->memory_search_size = StringToDecimal(value);
+        data->address_mask = StringToDecimal(value);
     }
     else if (strncmp(p, "repeat_", 7) == 0)
     {
         p2 = p + 7;
-        if (strcmp(p2, "add_to_address") == 0)
+        if (strcmp(p2, "count") == 0)
         {
-            data->repeat_add_to_address = StringToDecimal(value);
+            data->repeat_count = StringToDecimal(value);
         }
         else if (strcmp(p2, "add_to_value") == 0)
         {
             data->repeat_add_to_value = StringToDecimal(value);
         }
-        else if (strcmp(p2, "count") == 0)
+        else if (strcmp(p2, "add_to_address") == 0)
         {
-            data->repeat_count = StringToDecimal(value);
+            data->repeat_add_to_address = StringToDecimal(value);
         }
     }
     else if (strncmp(p, "rumble_", 7) == 0)
     {
         p2 = p + 7;
-        if (strcmp(p2, "port") == 0)
-        {
-            data->rumble_port = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "primary_duration") == 0)
-        {
-            data->rumble_primary_duration = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "primary_strength") == 0)
-        {
-            data->rumble_primary_strength = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "secondary_duration") == 0)
-        {
-            data->rumble_secondary_duration = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "secondary_strength") == 0)
-        {
-            data->rumble_secondary_strength = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "type") == 0)
+        if (strcmp(p2, "type") == 0)
         {
             data->rumble_type = StringToDecimal(value);
         }
@@ -154,10 +138,26 @@ static int checkCheatConfig(CheatListEntryData *data, int idx, char *key, char *
         {
             data->rumble_value = StringToDecimal(value);
         }
-    }
-    else if (strcmp(p, "value") == 0)
-    {
-        data->value = StringToDecimal(value);
+        else if (strcmp(p2, "port") == 0)
+        {
+            data->rumble_port = StringToDecimal(value);
+        }
+        else if (strcmp(p2, "primary_strength") == 0)
+        {
+            data->rumble_primary_strength = StringToDecimal(value);
+        }
+        else if (strcmp(p2, "primary_duration") == 0)
+        {
+            data->rumble_primary_duration = StringToDecimal(value);
+        }
+        else if (strcmp(p2, "secondary_strength") == 0)
+        {
+            data->rumble_secondary_strength = StringToDecimal(value);
+        }
+        else if (strcmp(p2, "secondary_duration") == 0)
+        {
+            data->rumble_secondary_duration = StringToDecimal(value);
+        }
     }
 
     return 1;
@@ -199,17 +199,17 @@ int CheatListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
         else
             LinkedListAdd(list, cht_data);
     }
-
-    // cht_entry = LinkedListHead(list);
-    // i = 0;
-    // while (cht_entry)
-    // {
-    //    cht_data = (CheatListEntryData *)LinkedListGetEntryData(cht_entry);
-    //    printf("cheat_list: index: %d, desc: %s, enable: %d\n", i, cht_data->desc, cht_data->enable);
-    //    cht_entry = LinkedListNext(cht_entry);
-    //    i++;
-    //}
-
+    /*
+    CheatListEntryData *cht_entry = LinkedListHead(list);
+    int k = 0;
+    while (cht_entry)
+    {
+        CheatListEntryData *cht_data = (CheatListEntryData *)LinkedListGetEntryData(cht_entry);
+        printf("cheat_list: index: %d, desc: %s, enable: %d\n", k, cht_data->desc, cht_data->enable);
+        cht_entry = LinkedListNext(cht_entry);
+        k++;
+    }
+    */
     LinkedListDestroy(cfg_list);
 
     return 0;
@@ -300,7 +300,7 @@ int CheatListSaveConfig(LinkedList *list, const char *path)
     if (!list)
         return -1;
 
-    SceUID fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
+    int fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
     if (fd < 0)
         return fd;
 

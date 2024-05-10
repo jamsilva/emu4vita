@@ -19,7 +19,7 @@ GUI_Texture *Emu_GetStateScreenshotTexture(int num)
     GUI_Texture *tex = NULL;
 
     MakeSavestatePath(path, num);
-    SceUID fd = sceIoOpen(path, SCE_O_RDONLY, 0);
+    int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
     if (fd < 0)
         return NULL;
 
@@ -35,7 +35,7 @@ GUI_Texture *Emu_GetStateScreenshotTexture(int num)
     if (tex)
     {
         sceIoLseek(fd, header.screenshot_offset, SCE_SEEK_SET);
-        sceIoRead(fd, vita2d_texture_get_datap(tex), header.screenshot_size);
+        ReadFileDesc(fd, vita2d_texture_get_datap(tex), header.screenshot_size);
     }
     sceIoClose(fd);
 
@@ -48,7 +48,7 @@ GUI_Texture *Emu_GetStatePreviewTexture(int num)
     GUI_Texture *tex = NULL;
 
     MakeSavestatePath(path, num);
-    SceUID fd = sceIoOpen(path, SCE_O_RDONLY, 0);
+    int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
     if (fd < 0)
         return NULL;
 
@@ -64,7 +64,7 @@ GUI_Texture *Emu_GetStatePreviewTexture(int num)
     if (tex)
     {
         sceIoLseek(fd, header.preview_offset, SCE_SEEK_SET);
-        sceIoRead(fd, vita2d_texture_get_datap(tex), header.preview_size);
+        ReadFileDesc(fd, vita2d_texture_get_datap(tex), header.preview_size);
     }
     sceIoClose(fd);
 
@@ -81,14 +81,18 @@ int Emu_LoadState(int num)
     // if (!Emu_IsGameLoaded())
     //     return -1;
 
+    size_t serialize_size = retro_serialize_size();
+    if (serialize_size == 0)
+    {
+        APP_LOG("[SAVESTATE] Load state: retro_serialize_size failed!\n");
+        return -1;
+    }
+
     MakeSavestatePath(path, num);
 
     fd = sceIoOpen(path, SCE_O_RDONLY, 0);
     if (fd < 0)
-    {
-        ret = -1;
-        goto END;
-    }
+        goto FAILED;
 
     EmuStateHeader header;
     memset(&header, 0, sizeof(EmuStateHeader));
@@ -99,51 +103,22 @@ int Emu_LoadState(int num)
 
     if (header.version != STATES_VERSION)
     {
-        APP_LOG("[SAVESTATE] Load state: state version is different from internal version\n");
-        ret = -1;
-        goto END;
+        APP_LOG("[LOADSTATE] Load state: state version is not match!\n");
+        goto FAILED;
     }
 
-    size_t serialize_size = retro_serialize_size();
-    if (header.state_size > serialize_size)
+    if (header.state_size != serialize_size)
     {
-        APP_LOG("[SAVESTATE] Load state: state size is larger than implementation expects\n");
-        ret = -1;
-        goto END;
+        APP_LOG("[LOADSTATE] Load state: state size is not match %llu %u!\n", header.state_size, serialize_size);
+        goto FAILED2;
     }
 
-    state_buf = malloc(header.state_size);
-    if (!state_buf)
-    {
-        APP_LOG("[SAVESTATE] Load state: alloc state buf failed\n");
-        ret = -1;
-        goto END;
-    }
-
-    char *buf = (char *)state_buf;
-    int64_t remaining = header.state_size;
-    int64_t transfer = TRANSFER_SIZE;
     sceIoLseek(fd, header.state_offset, SCE_SEEK_SET);
-
-    while (remaining > 0)
+    if (AllocateReadFileDesc(fd, &state_buf, header.state_size) != header.state_size)
     {
-        if (remaining < TRANSFER_SIZE)
-            transfer = remaining;
-        else
-            transfer = TRANSFER_SIZE;
-
-        int read = sceIoRead(fd, buf, transfer);
-        if (read < 0)
-        {
-            APP_LOG("[SAVESTATE] Load state: read file failed\n");
-            ret = -1;
-            goto END;
-        }
-        if (read == 0)
-            break;
-
-        buf += read;
-        remaining -= read;
+        sceIoClose(fd);
+        APP_LOG("[LOADSTATE] Load state: read file failed!\n");
+        goto FAILED;
     }
 
     if (header.disk_index != Emu_DiskGetImageIndex())
@@ -151,9 +126,8 @@ int Emu_LoadState(int num)
 
     if (!retro_unserialize(state_buf, header.state_size))
     {
-        APP_LOG("[SAVESTATE] Load state: retro_unserialize failed\n");
-        ret = -1;
-        goto END;
+        APP_LOG("[LOADSTATE] Load state: retro_unserialize failed!\n");
+        goto FAILED;
     }
 
     Emu_CleanAudio();
@@ -165,29 +139,41 @@ END:
         sceIoClose(fd);
 
     return ret;
+
+FAILED:
+    ret = -1;
+    goto END;
+
+FAILED2:
+    ret = -2;
+    goto END;
 }
 
 int Emu_SaveState(int num)
 {
     int ret = 0;
-    uint32_t *screenshot_buf = NULL;
-    uint32_t *preview_buf = NULL;
+    void *screenshot_buf = NULL;
+    void *preview_buf = NULL;
     void *state_buf = NULL;
-    SceUID fd = -1;
+    int fd = -1;
     uint32_t screenshot_width;
     uint32_t screenshot_height;
     uint64_t screenshot_size;
-    uint64_t screenshot_offset;
     uint32_t preview_width;
     uint32_t preview_height;
     uint64_t preview_size;
-    uint64_t preview_offset;
     uint64_t state_size;
-    uint64_t state_offset;
     char path[MAX_PATH_LENGTH];
 
     // if (!Emu_IsGameLoaded())
     //     return -1;
+
+    state_size = retro_serialize_size();
+    if (state_size == 0)
+    {
+        APP_LOG("[SAVESTATE] Save state: retro_serialize_size failed!\n");
+        return -2;
+    }
 
     MakeSavestateDir(path);
     CreateFolder(path);
@@ -209,105 +195,70 @@ int Emu_SaveState(int num)
     }
 
     screenshot_size = 0;
-    screenshot_offset = sizeof(EmuStateHeader);
     screenshot_buf = Emu_GetVideoScreenshotData(&screenshot_width, &screenshot_height, &screenshot_size, rotate, 0);
     if (!screenshot_buf)
     {
         APP_LOG("[SAVESTATE] Save state: make screenshot failed!\n");
-        ret = -1;
-        goto END;
+        goto FAILED;
     }
 
-    preview_offset = screenshot_offset + screenshot_size;
     preview_width = 0;
     preview_height = 0;
-    Setting_GetStatePreviewSize((int *)&preview_width, (int *)&preview_height);
+    Setting_GetStatePreviewSize(&preview_width, &preview_height);
     preview_size = 0;
     preview_buf = Emu_GetVideoScreenshotData(&preview_width, &preview_height, &preview_size, rotate, 0);
     if (!preview_buf)
     {
         APP_LOG("[SAVESTATE] Save state: make preview failed!\n");
-        ret = -1;
-        goto END;
+        goto FAILED;
     }
 
-    state_offset = preview_offset + preview_size;
-    state_size = retro_serialize_size();
-    if (state_size == 0)
-    {
-        APP_LOG("[SAVESTATE] Save state: retro_serialize_size failed!\n");
-        ret = -1;
-        goto END;
-    }
     state_buf = malloc(state_size);
     if (!state_buf)
     {
         APP_LOG("[SAVESTATE] Save state: alloc state buf failed!\n");
-        ret = -1;
-        goto END;
+        goto FAILED;
     }
     if (!retro_serialize(state_buf, state_size))
     {
         APP_LOG("[SAVESTATE] Save state: retro_serialize failed!\n");
-        ret = -1;
-        goto END;
+        goto FAILED;
     }
 
     fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
     if (fd < 0)
     {
-        APP_LOG("[SAVESTATE] Save state: open %s failed!\n", path);
-        ret = -1;
-        goto END;
+        APP_LOG("[SAVESTATE] Save state: open file %s failed!\n", path);
+        goto FAILED;
     }
 
     EmuStateHeader header;
     memset(&header, 0, sizeof(EmuStateHeader));
     header.version = STATES_VERSION;
-    header.screenshot_offset = screenshot_offset;
     header.screenshot_width = screenshot_width;
     header.screenshot_height = screenshot_height;
-    header.screenshot_size = screenshot_size;
-    header.preview_offset = preview_offset;
     header.preview_width = preview_width;
     header.preview_height = preview_height;
-    header.preview_size = preview_size;
-    header.state_offset = state_offset;
-    header.state_size = state_size;
     header.disk_index = Emu_DiskGetImageIndex();
+    header.screenshot_offset = sizeof(EmuStateHeader);
+    header.screenshot_size = screenshot_size;
+    header.preview_offset = header.screenshot_offset + screenshot_size;
+    header.preview_size = preview_size;
+    header.state_offset = header.preview_offset + preview_size;
+    header.state_size = state_size;
 
     sceIoLseek(fd, 0, SCE_SEEK_SET);
-    sceIoWrite(fd, &header, sizeof(EmuStateHeader));
+    if (WriteFileDesc(fd, &header, sizeof(EmuStateHeader)) != sizeof(EmuStateHeader))
+        goto FAILED_WRITE_FILE;
 
-    sceIoLseek(fd, screenshot_offset, SCE_SEEK_SET);
-    sceIoWrite(fd, screenshot_buf, screenshot_size);
+    if (WriteFileDesc(fd, screenshot_buf, screenshot_size) != screenshot_size)
+        goto FAILED_WRITE_FILE;
 
-    sceIoLseek(fd, preview_offset, SCE_SEEK_SET);
-    sceIoWrite(fd, preview_buf, preview_size);
+    if (WriteFileDesc(fd, preview_buf, preview_size) != preview_size)
+        goto FAILED_WRITE_FILE;
 
-    sceIoLseek(fd, state_offset, SCE_SEEK_SET);
-    char *buf = (char *)state_buf;
-    int64_t remaining = state_size;
-    int64_t transfer = TRANSFER_SIZE;
-
-    while (remaining > 0)
-    {
-        if (remaining < TRANSFER_SIZE)
-            transfer = remaining;
-        else
-            transfer = TRANSFER_SIZE;
-
-        int written = sceIoWrite(fd, buf, transfer);
-        if (written < 0)
-        {
-            APP_LOG("[SAVESTATE] Save state: write file failed\n");
-            ret = -1;
-            goto END;
-        }
-
-        buf += written;
-        remaining -= written;
-    }
+    if (WriteFileDesc(fd, state_buf, state_size) != state_size)
+        goto FAILED_WRITE_FILE;
 
 END:
     if (screenshot_buf)
@@ -320,6 +271,14 @@ END:
         sceIoClose(fd);
 
     return ret;
+
+FAILED:
+    ret = -1;
+    goto END;
+
+FAILED_WRITE_FILE:
+    APP_LOG("[SAVESTATE] Save state: write file failed\n");
+    goto FAILED;
 }
 
 int Emu_DeleteState(int num)

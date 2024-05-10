@@ -24,9 +24,10 @@ extern int16_t Retro_InputStateCallback(unsigned port, unsigned device, unsigned
 char core_assets_dir[MAX_PATH_LENGTH];
 char core_system_dir[MAX_PATH_LENGTH];
 
-struct retro_core_options_update_display_callback *core_options_update_display_callback = NULL;
+struct retro_core_options_update_display_callback core_options_update_display_callback = {0};
 struct retro_disk_control_ext_callback *core_disk_control_ext_callback = NULL;
 
+struct retro_memory_map core_memory_maps = {0};
 struct retro_system_info core_system_info = {0};
 struct retro_system_av_info core_system_av_info = {0};
 enum retro_pixel_format core_pixel_format = RETRO_PIXEL_FORMAT_RGB565;
