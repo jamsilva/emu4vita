@@ -12,155 +12,224 @@
 #include "file.h"
 #include "config.h"
 
+static void freeCheatValue(CheatValue *values, int n_values)
+{
+    if (values)
+    {
+        int i;
+        for (i = 0; i < n_values; i++)
+        {
+            if (values[i].label)
+                free(values[i].label);
+            if (values[i].codes)
+                free(values[i].codes);
+        }
+        free(values);
+    }
+}
+
 static void freeEntryData(void *data)
 {
-    CheatListEntryData *e_data = (CheatListEntryData *)data;
+    CheatEntryData *e_data = (CheatEntryData *)data;
     if (e_data)
     {
         if (e_data->desc)
             free(e_data->desc);
-        if (e_data->code)
-            free(e_data->code);
+        if (e_data->values)
+            freeCheatValue(e_data->values, e_data->n_values);
         free(e_data);
     }
 }
 
-static int checkCheatConfig(CheatListEntryData *data, int idx, char *key, char *value)
+static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max_values)
 {
-    // 示例 key: cheat10_desc
+    CheatValue *value;
+    CheatCode *code;
+    int max_codes;
+    int len, i;
+    char *head = str;
+    char *tail = str + strlen(str);
+    char *p, *p2;
 
-    if (!data || !key || !value)
+    p2 = strchr(head, ';'); // 查找第一组: 名称和执行次数
+    if (!p2)
+        return 0;
+
+    if (!*values) // 内存未分配
+    {
+        *values = calloc(8, sizeof(CheatValue)); // 预分配8个
+        if (!*values)
+            return 0;
+        *max_values = 8; // 记录最大values个数
+        *n_values = 0;   // 记录当前values个数
+    }
+
+    if (*n_values >= *max_values) // 内存需扩展
+    {
+        void *tmp = realloc(*values, (*max_values + 8) * sizeof(CheatValue)); // 扩展8个
+        if (!tmp)
+            return 0;
+        *values = tmp;
+        memset((*values) + *max_values, 0, 8 * sizeof(CheatValue)); // 将扩展出的内存块置0
+        (*max_values) += 8;                                         // 记录最大values个数
+    }
+
+    value = &(*values)[*n_values];
+
+    p = strnchr(head, p2 - head, ','); // 查找max_times
+    if (!p)
+        p = p2;
+
+    len = p - head;
+    value->label = malloc(len + 1);
+    if (!value->label)
+        return 0;
+    strncpy(value->label, head, len);
+    (value->label)[len] = '\0';
+
+    if (++p < p2)                               // 如果max_times不为空
+        value->max_times = strtol(p, NULL, 10); // max_times执行次数，0为无数次
+
+    // printf("value_%d: name=%s, max_times=%d\n", *n_values, value->label, value->max_times);
+    (*n_values)++; // 记录当前values个数
+
+    head = (p2 + 1);
+    while (*head == ' ' || *head == '\t')
+        head++;
+
+    while ((*(tail - 1) == ' ' || *(tail - 1) == '\t') && tail > head)
+        tail--;
+
+    if (head >= tail) // 代码为空
+        return 0;
+
+    len = tail - head;
+    value->native = malloc(len + 1); // 保存原生代码
+    if (value->native)
+    {
+        strcpy(value->native, head);
+        // printf("  native=%s\n", value->native);
+    }
+
+    p = p2 = head;
+    max_codes = 0;
+    while (p < tail)
+    {
+        p2 = strchr(p, ';'); // 查找下一组代码
+        if (!p2)
+            p2 = tail;
+        max_codes++;
+        p = p2 + 1;
+    }
+
+    if (max_codes == 0) // 如果代码组总数量为0，返回
+        return 1;
+
+    value->codes = calloc(max_codes, sizeof(CheatCode)); // 分配codes内存
+    if (!value->codes)
         return -1;
 
-    // printf("checkCheatConfig: key: %s, value: %s\n", key, value);
+    p = p2 = head;
+    for (i = 0; i < max_codes && p < tail; i++)
+    {
+        code = &value->codes[value->n_codes];
 
-    // 判断起始字符串
-    if (strncmp(key, "cheat", 5) != 0)
-        return -1; // 非法key
+        p2 = strchr(p, ','); // 查找分割符
+        if (!p2)             // 如果失败尝试读取下一组
+            goto NEXT;
+        code->address = strtoul(p, NULL, 16); // 十六进制 address
 
-    // 判断index
-    char *p = key + 5;
-    char *p2 = p;
-    while (*p2 >= '0' && *p2 <= '9')
-        p2++;
+        p = p2 + 1;
+        p2 = strchr(p, ','); // 查找分割符
+        if (!p2)
+            goto NEXT;
+        code->value = strtoul(p, NULL, 16); // 十六进制 value
 
-    if (p2 == p || *p2 != '_') // 无index或后面不跟'_'
-        return -1;             // 非法key
+        p = p2 + 1;
+        p2 = strchr(p, ','); // 查找分割符
+        if (!p2)
+            goto NEXT;
+        code->bytes = strtoul(p, NULL, 10); // 十进制 bytes
 
-    char ch = *p2;
-    *p2 = '\0';
-    int idx2 = StringToDecimal(p); // 字符串转整数index
-    *p2 = ch;
+        p = p2 + 1;
+        code->mask = strtoul(p, NULL, 16); // 十六进制 mask (最后一个参数不用查找分割符)
+        value->n_codes++;                  // 匹配成功，实际数量加1
 
-    if (idx2 != idx)
-        return 0; // 合法但非当前index
+    NEXT:
+        p2 = strchr(p, ';'); // 查找下一组代码
+        if (!p2)
+            break;
+        //printf("  code_%d: address=0x%X, value=0x%X, bytes=%u, mask=0x%X\n", i, code->address, code->value, code->bytes, code->mask);
+        p = p2 + 1;
+    }
 
-    p = ++p2; // 前进跳过'_'
-
-    if (strcmp(p, "desc") == 0)
+    if (value->n_codes == 0) // 如果为空则释放
     {
-        if (!data->desc)
-        {
-            data->desc = malloc(strlen(value) + 1);
-            if (data->desc)
-                strcpy(data->desc, value);
-        }
+        free(value->codes);
+        value->codes = NULL;
     }
-    else if (strcmp(p, "code") == 0)
+    else if (value->n_codes < max_codes) // 如果实际读取小于预判断，realloc节省内存
     {
-        if (!data->code)
-        {
-            int value_len = strlen(value);
-            if (value_len > 0)
-            {
-                data->code = malloc(value_len + 1);
-                if (data->code)
-                    strcpy(data->code, value);
-            }
-        }
-    }
-    // else if (strcmp(p, "enable") == 0)
-    // {
-    //    data->enable = StringToBoolean(value);
-    // }
-    else if (strcmp(p, "handler") == 0)
-    {
-        data->handler = StringToDecimal(value);
-    }
-    else if (strcmp(p, "cheat_type") == 0)
-    {
-        data->cheat_type = StringToDecimal(value);
-    }
-    else if (strcmp(p, "value") == 0)
-    {
-        data->value = StringToDecimal(value);
-    }
-    else if (strcmp(p, "big_endian") == 0)
-    {
-        data->big_endian = StringToBoolean(value);
-    }
-    else if (strcmp(p, "memory_search_size") == 0)
-    {
-        data->memory_search_size = StringToDecimal(value);
-    }
-    else if (strcmp(p, "address") == 0)
-    {
-        data->address = StringToDecimal(value);
-    }
-    else if (strcmp(p, "address_bit_position") == 0)
-    {
-        data->address_mask = StringToDecimal(value);
-    }
-    else if (strncmp(p, "repeat_", 7) == 0)
-    {
-        p2 = p + 7;
-        if (strcmp(p2, "count") == 0)
-        {
-            data->repeat_count = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "add_to_value") == 0)
-        {
-            data->repeat_add_to_value = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "add_to_address") == 0)
-        {
-            data->repeat_add_to_address = StringToDecimal(value);
-        }
-    }
-    else if (strncmp(p, "rumble_", 7) == 0)
-    {
-        p2 = p + 7;
-        if (strcmp(p2, "type") == 0)
-        {
-            data->rumble_type = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "value") == 0)
-        {
-            data->rumble_value = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "port") == 0)
-        {
-            data->rumble_port = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "primary_strength") == 0)
-        {
-            data->rumble_primary_strength = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "primary_duration") == 0)
-        {
-            data->rumble_primary_duration = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "secondary_strength") == 0)
-        {
-            data->rumble_secondary_strength = StringToDecimal(value);
-        }
-        else if (strcmp(p2, "secondary_duration") == 0)
-        {
-            data->rumble_secondary_duration = StringToDecimal(value);
-        }
+        void *tmp = realloc(value->codes, value->n_codes * sizeof(CheatCode));
+        if (tmp)
+            value->codes = tmp;
     }
 
     return 1;
+}
+
+static void getEntryData(LinkedList *list, CheatEntryData **data, char *section, char *key, char *value)
+{
+    static int max_values = 0;
+
+    if (section)
+    {
+        if (*data)
+        {
+            if ((*data)->values && (*data)->n_values < max_values)
+            {
+                void *tmp = realloc((*data)->values, (*data)->n_values * sizeof(CheatValue));
+                if (tmp)
+                {
+                    // printf("realloc values: %d==>%d, %p==>%p\n", max_values, (*data)->n_values, (*data)->values, tmp);
+                    (*data)->values = tmp;
+                    max_values = (*data)->n_values;
+                }
+            }
+        }
+
+        *data = (CheatEntryData *)calloc(1, sizeof(CheatEntryData));
+        if (*data)
+        {
+            // printf("cheat: name=%s\n", section);
+            LinkedListAdd(list, *data);
+            (*data)->desc = section;
+            section = NULL;
+            max_values = 0;
+        }
+    }
+    else if (*data)
+    {
+        if (strcmp(key, "handler") == 0)
+        {
+            (*data)->handler = StringToDecimal(value);
+        }
+        else if (strcmp(key, "endian") == 0)
+        {
+            (*data)->endian = StringToDecimal(value);
+        }
+        else if (strcmp(key, "code") == 0)
+        {
+            getCheatValue(value, &(*data)->values, &(*data)->n_values, &max_values);
+        }
+    }
+
+    if (section)
+        free(section);
+    if (key)
+        free(key);
+    if (value)
+        free(value);
 }
 
 int CheatListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
@@ -168,49 +237,44 @@ int CheatListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
     if (!list)
         return -1;
 
-    LinkedList *cfg_list = NewConfigList();
-    if (!cfg_list)
-        return -1;
+    int res = 0;
+    char *p = buffer;
 
-    ConfigListGetEntriesFromBuffer(cfg_list, buffer, size);
-
-    int i;
-    for (i = 0; LinkedListGetLength(cfg_list) > 0; i++)
+    // Skip UTF-8 bom
+    uint32_t bom = 0xBFBBEF;
+    if (memcmp(p, &bom, 3) == 0)
     {
-        CheatListEntryData *cht_data = (CheatListEntryData *)calloc(1, sizeof(CheatListEntryData));
-        if (!cht_data)
-            break;
+        p += 3;
+        size -= 3;
+    }
 
-        LinkedListEntry *cfg_entry = LinkedListHead(cfg_list);
-        while (cfg_entry)
+    CheatEntryData *data = NULL;
+    char *line = NULL;
+    char *section = NULL;
+    char *key = NULL;
+    char *value = NULL;
+
+    do
+    {
+        res = StringGetLine(p, size, &line);
+        if (res > 0)
         {
-            LinkedListEntry *next_cfg_entry = LinkedListNext(cfg_entry);
-            ConfigListEntryData *cfg_data = (ConfigListEntryData *)LinkedListGetEntryData(cfg_entry);
-
-            int ret = checkCheatConfig(cht_data, i, cfg_data->key, cfg_data->value);
-            if (ret == -1 || ret == 1)
-                LinkedListRemove(cfg_list, cfg_entry);
-
-            cfg_entry = next_cfg_entry;
+            if (line)
+            {
+                // printf("GetLine: %s\n", line);
+                StringReadConfigLine(line, &section, &key, &value);
+                // printf("ReadLine: section=%s, key=%s, value=%s\n", section ? section : "null", key ? key : "null", value ? value : "null");
+                getEntryData(list, &data, section, key, value);
+                free(line);
+                line = NULL;
+                section = NULL;
+                key = NULL;
+                value = NULL;
+            }
+            size -= res;
+            p += res;
         }
-
-        if (!cht_data->desc)
-            freeEntryData(cht_data);
-        else
-            LinkedListAdd(list, cht_data);
-    }
-    /*
-    CheatListEntryData *cht_entry = LinkedListHead(list);
-    int k = 0;
-    while (cht_entry)
-    {
-        CheatListEntryData *cht_data = (CheatListEntryData *)LinkedListGetEntryData(cht_entry);
-        printf("cheat_list: index: %d, desc: %s, enable: %d\n", k, cht_data->desc, cht_data->enable);
-        cht_entry = LinkedListNext(cht_entry);
-        k++;
-    }
-    */
-    LinkedListDestroy(cfg_list);
+    } while (res > 0);
 
     return 0;
 }
@@ -242,6 +306,27 @@ LinkedList *NewCheatList()
     return list;
 }
 
+int CheatListUpdateConfig(LinkedList *list)
+{
+    if (!list)
+        return -1;
+
+    LinkedListEntry *entry = LinkedListHead(list);
+
+    while (entry)
+    {
+        CheatEntryData *data = (CheatEntryData *)LinkedListGetEntryData(entry);
+        if (data->old_select != data->select)
+        {
+            data->cur_times = 0;
+            data->old_select = data->select;
+        }
+        entry = LinkedListNext(entry);
+    }
+
+    return 0;
+}
+
 int CheatListResetConfig(LinkedList *list)
 {
     if (!list)
@@ -251,8 +336,13 @@ int CheatListResetConfig(LinkedList *list)
 
     while (entry)
     {
-        CheatListEntryData *data = (CheatListEntryData *)LinkedListGetEntryData(entry);
-        data->enable = 0;
+        CheatEntryData *data = (CheatEntryData *)LinkedListGetEntryData(entry);
+        data->select = 0;
+        if (data->old_select != data->select)
+        {
+            data->cur_times = 0;
+            data->old_select = data->select;
+        }
         entry = LinkedListNext(entry);
     }
 
@@ -272,16 +362,21 @@ int CheatListLoadConfig(LinkedList *list, const char *path)
 
     while (entry)
     {
-        CheatListEntryData *data = (CheatListEntryData *)LinkedListGetEntryData(entry);
-        data->enable = 0;
+        CheatEntryData *data = (CheatEntryData *)LinkedListGetEntryData(entry);
+        data->select = 0;
 
         if (data->desc && config_list)
         {
             LinkedListEntry *find = ConfigListFindEntryByKey(config_list, data->desc);
             if (find)
             {
-                ConfigListEntryData *c_data = (ConfigListEntryData *)LinkedListGetEntryData(find);
-                data->enable = StringToDecimal(c_data->value);
+                ConfigEntryData *c_data = (ConfigEntryData *)LinkedListGetEntryData(find);
+                data->select = StringToDecimal(c_data->value);
+                if (data->old_select != data->select)
+                {
+                    data->cur_times = 0;
+                    data->old_select = data->select;
+                }
                 LinkedListRemove(config_list, find);
             }
         }
@@ -310,8 +405,8 @@ int CheatListSaveConfig(LinkedList *list, const char *path)
 
     while (entry)
     {
-        CheatListEntryData *data = (CheatListEntryData *)LinkedListGetEntryData(entry);
-        snprintf(string, MAX_CONFIG_LINE_LENGTH, "%s = \"%d\"\n", data->desc, data->enable);
+        CheatEntryData *data = (CheatEntryData *)LinkedListGetEntryData(entry);
+        snprintf(string, MAX_CONFIG_LINE_LENGTH, "%s = \"%d\"\n", data->desc, data->select);
 
         if ((ret = sceIoWrite(fd, string, strlen(string))) < 0)
             break;

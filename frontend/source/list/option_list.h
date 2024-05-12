@@ -9,7 +9,7 @@ typedef struct
     char *label;
 } OptionValue;
 
-typedef struct OptionListEntryData
+typedef struct OptionEntryData
 {
     char *key;
     char *desc;
@@ -18,7 +18,7 @@ typedef struct OptionListEntryData
     int visibility;
     uint32_t select;
     uint32_t default_select;
-} OptionListEntryData;
+} OptionEntryData;
 
 LinkedListEntry *OptionListFindEntryByKey(LinkedList *list, const char *key);
 int OptionListResetConfig(LinkedList *list);

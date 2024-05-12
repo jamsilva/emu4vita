@@ -74,6 +74,9 @@ GUI_Texture *Emu_GetNextVideoTexture()
 {
     int next_texture_index = (video_texture_index + 1) % MAX_TEXTURE_BUFS;
     GUI_Texture *next_texture = video_texture_bufs[next_texture_index];
+
+    //if (next_texture)
+    //    printf("GetNextVideoTexture: id=%d, datap=%p\n", next_texture_index, GUI_GetTextureDatap(next_texture));
     return next_texture;
 }
 
@@ -89,11 +92,11 @@ static int converRotateCWToCCW(int rotate_cw)
 
 int Emu_GetVideoDisplayRotate()
 {
-    OverlayListEntryData *overlay_data = NULL;
+    OverlayEntryData *overlay_data = NULL;
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
     {
         LinkedListEntry *entry = LinkedListFindByNum(graphics_overlay_list, graphics_config.overlay_select - 1);
-        overlay_data = (OverlayListEntryData *)LinkedListGetEntryData(entry);
+        overlay_data = (OverlayEntryData *)LinkedListGetEntryData(entry);
     }
 
     if (overlay_data && overlay_data->viewport_rotate)
@@ -109,7 +112,7 @@ void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
     if (!width || !height)
         return;
 
-    OverlayListEntryData *overlay_data = NULL;
+    OverlayEntryData *overlay_data = NULL;
     uint32_t base_width = core_system_av_info.geometry.base_width;
     uint32_t base_height = core_system_av_info.geometry.base_height;
     float aspect_ratio = 0;
@@ -117,7 +120,7 @@ void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
     {
         LinkedListEntry *entry = LinkedListFindByNum(graphics_overlay_list, graphics_config.overlay_select - 1);
-        overlay_data = (OverlayListEntryData *)LinkedListGetEntryData(entry);
+        overlay_data = (OverlayEntryData *)LinkedListGetEntryData(entry);
     }
 
     if (overlay_data && overlay_data->viewport_width && overlay_data->viewport_height)
@@ -175,11 +178,11 @@ void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
 
 void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
 {
-    OverlayListEntryData *overlay_data = NULL;
+    OverlayEntryData *overlay_data = NULL;
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
     {
         LinkedListEntry *entry = LinkedListFindByNum(graphics_overlay_list, graphics_config.overlay_select - 1);
-        overlay_data = (OverlayListEntryData *)LinkedListGetEntryData(entry);
+        overlay_data = (OverlayEntryData *)LinkedListGetEntryData(entry);
     }
 
     if (overlay_data && overlay_data->viewport_width && overlay_data->viewport_height)
@@ -424,11 +427,11 @@ static GUI_Texture *createOverlayTexture()
     Setting_WaitOverlayInitEnd();
     destroyOverlayTexture();
 
-    OverlayListEntryData *overlay_data = NULL;
+    OverlayEntryData *overlay_data = NULL;
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
     {
         LinkedListEntry *entry = LinkedListFindByNum(graphics_overlay_list, graphics_config.overlay_select - 1);
-        overlay_data = (OverlayListEntryData *)LinkedListGetEntryData(entry);
+        overlay_data = (OverlayEntryData *)LinkedListGetEntryData(entry);
     }
 
     if (!overlay_data || !overlay_data->image_name) // No find
@@ -465,7 +468,7 @@ static GUI_Texture *createOverlayTexture()
 
 static int updateVideoDisplay()
 {
-    OverlayListEntryData *overlay_data = NULL;
+    OverlayEntryData *overlay_data = NULL;
     uint32_t width = 0, height = 0;
     int rotate = 0;
 
@@ -483,7 +486,7 @@ static int updateVideoDisplay()
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
     {
         LinkedListEntry *entry = LinkedListFindByNum(graphics_overlay_list, graphics_config.overlay_select - 1);
-        overlay_data = (OverlayListEntryData *)LinkedListGetEntryData(entry);
+        overlay_data = (OverlayEntryData *)LinkedListGetEntryData(entry);
     }
 
     // Rotate
@@ -643,8 +646,14 @@ void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned heigh
     if (video_pause)
         goto SIGNAL_EXIT;
 
+    if (!data || pitch <= 0)
+        goto NEXT_FRAME;
+    
     int next_texture_index = (video_texture_index + 1) % MAX_TEXTURE_BUFS;
     GUI_Texture *next_texture = video_texture_bufs[next_texture_index];
+
+    if (next_texture && GUI_GetTextureDatap(next_texture) == data)
+        goto SET_TEXTURE;
 
     if (video_width != width || video_height != height || !next_texture ||
         GUI_GetTextureFormat(next_texture) != core_video_pixel_format)
@@ -656,11 +665,6 @@ void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned heigh
         next_texture_index = video_texture_index;
         next_texture = video_texture;
     }
-
-    if (!data || pitch <= 0)
-        goto NEXT_FRAME;
-    else if (next_texture && GUI_GetTextureDatap(next_texture) == data)
-        goto SET_NEXT_TEXTURE;
 
     if (next_texture)
     {
@@ -678,7 +682,7 @@ void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned heigh
         }
     }
 
-SET_NEXT_TEXTURE:
+SET_TEXTURE:
     GUI_LockDrawMutex();
     video_texture_index = next_texture_index;
     video_texture = next_texture;

@@ -140,16 +140,16 @@ static RewindState *RewindCreateState(void *current_data, size_t current_size, v
             {
                 if (total_diff_nmaps >= max_diff_nmaps)
                 {
-                    max_diff_nmaps += 1024; // 预分配不够时每次增加1024个进行realloc
-                    diff_maps = (RewindDiffMap *)realloc(state->diff_maps, max_diff_nmaps * sizeof(RewindDiffMap));
+                    // 预分配不够时每次增加1024个进行realloc
+                    diff_maps = (RewindDiffMap *)realloc(state->diff_maps, (max_diff_nmaps + 1024) * sizeof(RewindDiffMap));
                     if (!diff_maps)
                         goto SAVE_FULL;
-                    else
-                        state->diff_maps = diff_maps;
+                    state->diff_maps = diff_maps;
+                    max_diff_nmaps += 1024;
                 }
                 diff_maps[total_diff_nmaps].size = diff_size;
                 diff_maps[total_diff_nmaps].offset = diff_offset;
-                ++total_diff_nmaps;
+                total_diff_nmaps++;
                 diff_size = 0;
             }
         }
@@ -171,12 +171,12 @@ static RewindState *RewindCreateState(void *current_data, size_t current_size, v
     state->diff_size = total_diff_size;
     if (state->diff_size < max_diff_size) // realloc减少内存占用
     {
-        max_diff_size = state->diff_size;
-        diff_data64 = (uint64_t *)realloc(state->diff_data, max_diff_size);
-        if (!diff_data64)
-            goto SAVE_FULL;
-        else
+        diff_data64 = (uint64_t *)realloc(state->diff_data, state->diff_size);
+        if (diff_data64)
+        {
             state->diff_data = diff_data64;
+            max_diff_size = state->diff_size;
+        }
     }
 
     // 如果 diff_size > 0 则 main_size 里有剩余未保存到映射表里
@@ -190,27 +190,26 @@ static RewindState *RewindCreateState(void *current_data, size_t current_size, v
     {
         if (total_diff_nmaps >= max_diff_nmaps)
         {
-            max_diff_nmaps = total_diff_nmaps + 1;
-            diff_maps = (RewindDiffMap *)realloc(state->diff_maps, max_diff_nmaps * sizeof(RewindDiffMap));
+            diff_maps = (RewindDiffMap *)realloc(state->diff_maps, (max_diff_nmaps + 1) * sizeof(RewindDiffMap));
             if (!diff_maps)
                 goto SAVE_FULL;
-            else
-                state->diff_maps = diff_maps;
+            state->diff_maps = diff_maps;
+            max_diff_nmaps += 1;
         }
         diff_maps[total_diff_nmaps].size = remaining_size;
         diff_maps[total_diff_nmaps].offset = remaining_offset;
-        ++total_diff_nmaps;
+        total_diff_nmaps++;
     }
 
     state->diff_nmaps = total_diff_nmaps;
     if (state->diff_nmaps < max_diff_nmaps) // realloc减少内存占用
     {
-        max_diff_nmaps = state->diff_nmaps;
-        diff_maps = (RewindDiffMap *)realloc(state->diff_maps, max_diff_nmaps * sizeof(RewindDiffMap));
-        if (!diff_maps)
-            goto SAVE_FULL;
-        else
+        diff_maps = (RewindDiffMap *)realloc(state->diff_maps, state->diff_nmaps * sizeof(RewindDiffMap));
+        if (diff_maps)
+        {
             state->diff_maps = diff_maps;
+            max_diff_nmaps = state->diff_nmaps;
+        }
     }
 
     return state;

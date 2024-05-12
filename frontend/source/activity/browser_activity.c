@@ -129,7 +129,7 @@ static void *onCreateItemView(void *data)
 
     if (data)
     {
-        FileListEntryData *e_data = (FileListEntryData *)LinkedListGetEntryData((LinkedListEntry *)data);
+        FileEntryData *e_data = (FileEntryData *)LinkedListGetEntryData((LinkedListEntry *)data);
         ItemViewSetNameText(itemView, e_data->name);
         if (e_data->is_folder)
             ItemViewSetNameTextColor(itemView, FOLDER_TEXT_COLOR);
@@ -262,7 +262,7 @@ int Browser_CurrentPathIsGame()
 {
     int focus_pos = ListViewGetFocusPos(browser_listview);
     LinkedListEntry *entry = LinkedListFindByNum(file_list, focus_pos);
-    FileListEntryData *data = (FileListEntryData *)LinkedListGetEntryData(entry);
+    FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (data)
         return !data->is_folder;
 
@@ -273,7 +273,7 @@ int Browser_MakeCurrentFileName(char *name)
 {
     int focus_pos = ListViewGetFocusPos(browser_listview);
     LinkedListEntry *entry = LinkedListFindByNum(file_list, focus_pos);
-    FileListEntryData *data = (FileListEntryData *)LinkedListGetEntryData(entry);
+    FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (!data || !data->name)
         return -1;
 
@@ -286,7 +286,7 @@ int Browser_MakeCurrentFilePath(char *path)
     FileListData *ls_data = (FileListData *)LinkedListGetListData(file_list);
     int focus_pos = ListViewGetFocusPos(browser_listview);
     LinkedListEntry *entry = LinkedListFindByNum(file_list, focus_pos);
-    FileListEntryData *e_data = (FileListEntryData *)LinkedListGetEntryData(entry);
+    FileEntryData *e_data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (!ls_data || !e_data || !e_data->name)
         return -1;
 
@@ -550,7 +550,7 @@ static void backToParentDir()
 static void enterToChildDir(LinkedListEntry *entry)
 {
     FileListData *ls_data = (FileListData *)LinkedListGetListData(file_list);
-    FileListEntryData *e_data = (FileListEntryData *)LinkedListGetEntryData(entry);
+    FileEntryData *e_data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (!ls_data || !e_data)
         return;
 
@@ -571,7 +571,7 @@ static void enterToChildDir(LinkedListEntry *entry)
 static void startGame(LinkedListEntry *entry)
 {
     FileListData *ls_data = (FileListData *)LinkedListGetListData(file_list);
-    FileListEntryData *e_data = (FileListEntryData *)LinkedListGetEntryData(entry);
+    FileEntryData *e_data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (!ls_data || !e_data)
         return;
 
@@ -667,7 +667,7 @@ static int onOptionMenuAlertDialogPositiveClick(AlertDialog *dialog, int which)
     case INDEX_OPTION_ITEM_LOAD_GAME:
     {
         LinkedListEntry *entry = LinkedListFindByNum(file_list, focus_pos);
-        FileListEntryData *data = (FileListEntryData *)LinkedListGetEntryData(entry);
+        FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
         if (data && !data->is_folder)
         {
             AlertDialog_Close(dialog);
@@ -742,7 +742,7 @@ static void openOptionMenu()
 {
     int focus_pos = ListViewGetFocusPos(browser_listview);
     LinkedListEntry *entry = LinkedListFindByNum(file_list, focus_pos);
-    FileListEntryData *data = (FileListEntryData *)LinkedListGetEntryData(entry);
+    FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (!data || data->is_folder)
         return;
 
@@ -765,7 +765,7 @@ static void onFileListViewItemClick(ListView *listView, void *itemView, int id)
         entry = ItemViewGetData((ItemView *)itemView);
     else
         entry = LinkedListFindByNum(list, id);
-    FileListEntryData *data = (FileListEntryData *)LinkedListGetEntryData(entry);
+    FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (data)
     {
         if (data->is_folder)

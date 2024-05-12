@@ -11,7 +11,7 @@
 
 static void freeEntryData(void *data)
 {
-    OptionListEntryData *e_data = (OptionListEntryData *)data;
+    OptionEntryData *e_data = (OptionEntryData *)data;
     if (e_data)
     {
         if (e_data->key)
@@ -42,7 +42,7 @@ LinkedListEntry *OptionListFindEntryByKey(LinkedList *list, const char *key)
 
     while (entry)
     {
-        OptionListEntryData *data = (OptionListEntryData *)LinkedListGetEntryData(entry);
+        OptionEntryData *data = (OptionEntryData *)LinkedListGetEntryData(entry);
 
         if (data->key && strcmp(data->key, key) == 0)
             return entry;
@@ -62,7 +62,7 @@ int OptionListResetConfig(LinkedList *list)
 
     while (entry)
     {
-        OptionListEntryData *data = (OptionListEntryData *)LinkedListGetEntryData(entry);
+        OptionEntryData *data = (OptionEntryData *)LinkedListGetEntryData(entry);
         data->select = data->default_select;
         entry = LinkedListNext(entry);
     }
@@ -83,7 +83,7 @@ int OptionListLoadConfig(LinkedList *list, const char *path)
 
     while (entry)
     {
-        OptionListEntryData *data = (OptionListEntryData *)LinkedListGetEntryData(entry);
+        OptionEntryData *data = (OptionEntryData *)LinkedListGetEntryData(entry);
         data->select = data->default_select;
 
         if (data->key && config_list)
@@ -91,7 +91,7 @@ int OptionListLoadConfig(LinkedList *list, const char *path)
             LinkedListEntry *find = ConfigListFindEntryByKey(config_list, data->key);
             if (find)
             {
-                ConfigListEntryData *c_data = (ConfigListEntryData *)LinkedListGetEntryData(find);
+                ConfigEntryData *c_data = (ConfigEntryData *)LinkedListGetEntryData(find);
                 int i;
                 for (i = 0; i < data->n_values; i++)
                 {
@@ -129,7 +129,7 @@ int OptionListSaveConfig(LinkedList *list, const char *path)
 
     while (entry)
     {
-        OptionListEntryData *data = (OptionListEntryData *)LinkedListGetEntryData(entry);
+        OptionEntryData *data = (OptionEntryData *)LinkedListGetEntryData(entry);
 
         if ((ret = sceIoWrite(fd, data->key, strlen(data->key))) < 0)
             break;

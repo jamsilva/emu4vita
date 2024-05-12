@@ -36,7 +36,7 @@ char **getDevices()
 
 static void freeEntryData(void *data)
 {
-    FileListEntryData *e_data = (FileListEntryData *)data;
+    FileEntryData *e_data = (FileEntryData *)data;
     if (e_data)
     {
         if (e_data->name)
@@ -56,7 +56,7 @@ LinkedListEntry *FileListFindEntryByName(LinkedList *list, const char *name)
 
     while (entry)
     {
-        FileListEntryData *data = (FileListEntryData *)LinkedListGetEntryData(entry);
+        FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
         if (data->name && data->name_length == name_length && strcasecmp(data->name, name) == 0)
             return entry;
 
@@ -79,7 +79,7 @@ int FileListGetNumberByName(LinkedList *list, const char *name)
 
     while (entry)
     {
-        FileListEntryData *data = (FileListEntryData *)LinkedListGetEntryData(entry);
+        FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
         if (data->name && data->name_length == name_length && strcasecmp(data->name, name) == 0)
             return n;
 
@@ -96,8 +96,8 @@ static int FileListCompareByName(void *data1, void *data2)
         return -1;
 
     int ret = -1;
-    FileListEntryData *f_data1 = (FileListEntryData *)data1;
-    FileListEntryData *f_data2 = (FileListEntryData *)data2;
+    FileEntryData *f_data1 = (FileEntryData *)data1;
+    FileEntryData *f_data2 = (FileEntryData *)data2;
 
     if (f_data1->is_folder)
         RemoveEndSlash(f_data1->name);
@@ -142,7 +142,7 @@ int FileListGetDeviceEntries(LinkedList *list, int sort)
             memset(&stat, 0, sizeof(SceIoStat));
             if (sceIoGetstat(devices[i], &stat) >= 0)
             {
-                FileListEntryData *e_data = malloc(sizeof(FileListEntryData));
+                FileEntryData *e_data = malloc(sizeof(FileEntryData));
                 if (e_data)
                 {
                     e_data->name_length = strlen(devices[i]);
@@ -207,7 +207,7 @@ int FileListGetDirectoryEntries(LinkedList *list, const char *path, int sort)
                 }
             }
 
-            FileListEntryData *e_data = calloc(1, sizeof(FileListEntryData));
+            FileEntryData *e_data = calloc(1, sizeof(FileEntryData));
             if (!e_data)
                 continue;
 

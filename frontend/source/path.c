@@ -91,7 +91,7 @@ int MakeCheatPath(char *path)
     if (!p++)
         p = path + strlen(path);
 
-    strcpy(p, "cht");
+    strcpy(p, "ini");
     return 0;
 }
 
@@ -103,7 +103,7 @@ int MakeCheatPath2(char *path)
     if (p)
         *p = '\0';
 
-    snprintf(path, MAX_PATH_LENGTH, "%s/%s.cht", (CORE_CHEATS_DIR), name);
+    snprintf(path, MAX_PATH_LENGTH, "%s/%s.ini", (CORE_CHEATS_DIR), name);
     return 0;
 }
 

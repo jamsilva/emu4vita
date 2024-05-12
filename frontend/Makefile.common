@@ -1,5 +1,5 @@
 MAJOR_VER := 1
-MINOR_VER := 3
+MINOR_VER := 4
 
 PADDED_MAJOR_VER  := $(shell printf "%02d" $(MAJOR_VER))
 PADDED_MINOR_VER  := $(shell printf "%02d" $(MINOR_VER))
@@ -184,8 +184,6 @@ SEVENZ_DEFINES := -DUSE_FOPEN
 DEFINES += $(CORE_DEFINES)
 DEFINES += $(SEVENZ_DEFINES)
 
-DEFINES += -DVITA
-
 ifeq ($(DEBUG), 1)
 	DEFINES += -DDEBUG
 endif
@@ -208,7 +206,7 @@ WARNINGS := \
 	-Wall \
 	-Wno-format-truncation
 
-ARCHFLAGS := -march=armv7-a -mfpu=neon -mfloat-abi=hard -DVITA -D__vita__
+ARCHFLAGS := -march=armv7-a -mfpu=neon -mfloat-abi=hard -DVITA
 CFLAGS    := $(ARCHFLAGS) -mword-relocations -fno-optimize-sibling-calls
 CFLAGS    += -fomit-frame-pointer -fno-unwind-tables -fno-asynchronous-unwind-tables -ftree-vectorize
 CFLAGS    += -O3

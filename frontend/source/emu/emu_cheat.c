@@ -15,36 +15,7 @@
 enum cheat_handler_type
 {
     CHEAT_HANDLER_TYPE_EMU = 0,
-    CHEAT_HANDLER_TYPE_RETRO,
-    CHEAT_HANDLER_TYPE_END
-};
-
-enum cheat_type
-{
-    CHEAT_TYPE_DISABLED = 0,
-    CHEAT_TYPE_SET_TO_VALUE,
-    CHEAT_TYPE_INCREASE_VALUE,
-    CHEAT_TYPE_DECREASE_VALUE,
-    CHEAT_TYPE_RUN_NEXT_IF_EQ,
-    CHEAT_TYPE_RUN_NEXT_IF_NEQ,
-    CHEAT_TYPE_RUN_NEXT_IF_LT,
-    CHEAT_TYPE_RUN_NEXT_IF_GT
-};
-
-enum cheat_rumble_type
-{
-    RUMBLE_TYPE_DISABLED = 0,
-    RUMBLE_TYPE_CHANGES,
-    RUMBLE_TYPE_DOES_NOT_CHANGE,
-    RUMBLE_TYPE_INCREASE,
-    RUMBLE_TYPE_DECREASE,
-    RUMBLE_TYPE_EQ_VALUE,
-    RUMBLE_TYPE_NEQ_VALUE,
-    RUMBLE_TYPE_LT_VALUE,
-    RUMBLE_TYPE_GT_VALUE,
-    RUMBLE_TYPE_INCREASE_BY_VALUE,
-    RUMBLE_TYPE_DECREASE_BY_VALUE,
-    RUMBLE_TYPE_END_LIST
+    CHEAT_HANDLER_TYPE_RETRO
 };
 
 typedef struct CheatMemoryMap
@@ -62,6 +33,7 @@ static int cheat_okay = 0;
 static int cheat_run = 0;
 static int cheat_pause = 1;
 static int cheat_reset = 0;
+static int cheat_wait = 0;
 
 void Emu_PauseCheat()
 {
@@ -94,6 +66,7 @@ int Emu_CleanCheatOption()
 int Emu_UpdateCheatOption()
 {
     cheat_reset = 1;
+    CheatListUpdateConfig(core_cheat_list);
 
     return 0;
 }
@@ -176,15 +149,18 @@ static int createMemoryMaps()
 
         if (cheat_mmaps.num_memory_buffers > 0)
         {
-            void *tmp;
-            tmp = realloc(cheat_mmaps.memory_buf_list, cheat_mmaps.num_memory_buffers * sizeof(uint8_t *));
-            if (!tmp)
-                goto FAILED;
-            cheat_mmaps.memory_buf_list = (uint8_t **)tmp;
-            tmp = realloc(cheat_mmaps.memory_size_list, cheat_mmaps.num_memory_buffers * sizeof(size_t));
-            if (!tmp)
-                goto FAILED;
-            cheat_mmaps.memory_size_list = (size_t *)tmp;
+            if (cheat_mmaps.num_memory_buffers < core_memory_maps.num_descriptors)
+            {
+                void *tmp;
+                tmp = realloc(cheat_mmaps.memory_buf_list, cheat_mmaps.num_memory_buffers * sizeof(uint8_t *));
+                if (!tmp)
+                    goto FAILED;
+                cheat_mmaps.memory_buf_list = (uint8_t **)tmp;
+                tmp = realloc(cheat_mmaps.memory_size_list, cheat_mmaps.num_memory_buffers * sizeof(size_t));
+                if (!tmp)
+                    goto FAILED;
+                cheat_mmaps.memory_size_list = (size_t *)tmp;
+            }
         }
         else
             cleanMemoryMaps();
@@ -217,54 +193,6 @@ FAILED:
     return -1;
 }
 
-static int setupSearchMeta(int bitsize, int *bytes_per_item, int *bits, uint32_t *mask)
-{
-    switch (bitsize)
-    {
-    case 0:
-        *bytes_per_item = 1;
-        *bits = 1;
-        *mask = 0x01;
-        break;
-
-    case 1:
-        *bytes_per_item = 1;
-        *bits = 2;
-        *mask = 0x03;
-        break;
-
-    case 2:
-        *bytes_per_item = 1;
-        *bits = 4;
-        *mask = 0x0F;
-        break;
-
-    case 3:
-        *bytes_per_item = 1;
-        *bits = 8;
-        *mask = 0xFF;
-        break;
-
-    case 4:
-        *bytes_per_item = 2;
-        *bits = 8;
-        *mask = 0xFFFF;
-        break;
-
-    case 5:
-        *bytes_per_item = 4;
-        *bits = 8;
-        *mask = 0xFFFFFFFF;
-        break;
-
-    default:
-        // APP_LOG("Unkown value of memory_search_size: %d", bitsize);
-        return -1;
-    }
-
-    return 0;
-}
-
 static int translateAddress(uint32_t address, uint8_t **curr)
 {
     uint32_t offset = 0;
@@ -284,141 +212,49 @@ static int translateAddress(uint32_t address, uint8_t **curr)
     return -1;
 }
 
-static void translateValue(uint8_t *curr, int big_endian, int bytes_per_item, uint32_t *curr_val)
-{
-    switch (bytes_per_item)
-    {
-    case 2:
-        *curr_val = big_endian ? (((uint16_t)curr[0] << 8) | curr[1]) : (curr[0] | ((uint16_t)curr[1] << 8));
-        break;
-    case 4:
-        *curr_val = big_endian ? (((uint32_t)curr[0] << 24) | ((uint32_t)curr[1] << 16) | ((uint32_t)curr[2] << 8) | curr[3])
-                               : (curr[0] | ((uint32_t)curr[1] << 8) | ((uint32_t)curr[2] << 16) | ((uint32_t)curr[3] << 24));
-        break;
-    case 1:
-    default:
-        *curr_val = *curr;
-        break;
-    }
-}
-
-/* Wait for support
-static void applyRumble(int rumble_type, int rumble_port, uint32_t rumble_value,
-                       uint32_t primary_duration, uint32_t secondary_duration,
-                       uint32_t primary_strength, uint32_t secondary_strength,
-                       uint32_t *prev_val, uint32_t curr_val)
-{
-   int rumble = 0;
-
-   switch (cheat->rumble_type)
-   {
-      case RUMBLE_TYPE_DISABLED:
-         return;
-      case RUMBLE_TYPE_CHANGES:
-         rumble = (curr_value != cheat->rumble_prev_value);
-         break;
-      case RUMBLE_TYPE_DOES_NOT_CHANGE:
-         rumble = (curr_value == cheat->rumble_prev_value);
-         break;
-      case RUMBLE_TYPE_INCREASE:
-         rumble = (curr_value > cheat->rumble_prev_value);
-         break;
-      case RUMBLE_TYPE_DECREASE:
-         rumble = (curr_value < cheat->rumble_prev_value);
-         break;
-      case RUMBLE_TYPE_EQ_VALUE:
-         rumble = (curr_value == cheat->rumble_value);
-         break;
-      case RUMBLE_TYPE_NEQ_VALUE:
-         rumble = (curr_value != cheat->rumble_value);
-         break;
-      case RUMBLE_TYPE_LT_VALUE:
-         rumble = (curr_value < cheat->rumble_value);
-         break;
-      case RUMBLE_TYPE_GT_VALUE:
-         rumble = (curr_value > cheat->rumble_value);
-         break;
-      case RUMBLE_TYPE_INCREASE_BY_VALUE:
-         rumble = (curr_value == cheat->rumble_prev_value + cheat->rumble_value);
-         break;
-      case RUMBLE_TYPE_DECREASE_BY_VALUE:
-         rumble = (curr_value == cheat->rumble_prev_value - cheat->rumble_value);
-         break;
-   }
-
-   if (rumble)
-   {
-   }
-}
-*/
-
-static int applyType(int cheat_type, uint32_t curr_val, uint32_t value, uint32_t *value_to_set, int *run_next)
-{
-    int set_value = 0;
-    *run_next = 1;
-
-    switch (cheat_type)
-    {
-    case CHEAT_TYPE_SET_TO_VALUE:
-        set_value = 1;
-        *value_to_set = value;
-        break;
-    case CHEAT_TYPE_INCREASE_VALUE:
-        set_value = 1;
-        *value_to_set = curr_val + value;
-        break;
-    case CHEAT_TYPE_DECREASE_VALUE:
-        set_value = 1;
-        *value_to_set = curr_val - value;
-        break;
-    case CHEAT_TYPE_RUN_NEXT_IF_EQ:
-        if (!(curr_val == value))
-            *run_next = 0;
-        break;
-    case CHEAT_TYPE_RUN_NEXT_IF_NEQ:
-        if (!(curr_val != value))
-            *run_next = 0;
-        break;
-    case CHEAT_TYPE_RUN_NEXT_IF_LT:
-        if (!(value < curr_val))
-            *run_next = 0;
-        break;
-    case CHEAT_TYPE_RUN_NEXT_IF_GT:
-        if (!(value > curr_val))
-            *run_next = 0;
-        break;
-    }
-
-    return set_value;
-}
-
-static void applyValue(uint8_t *curr, uint32_t value_to_set, int bytes_per_item, int bits, int big_endian, uint32_t address_mask, uint32_t *mask)
+static void applyValue(uint8_t *curr, int big_endian, uint32_t value_to_set, int bytes_per_item, uint32_t value_mask)
 {
     switch (bytes_per_item)
     {
     case 2:
         if (big_endian)
         {
-            curr[0] = (value_to_set >> 8) & 0xFF;
-            curr[1] = value_to_set & 0xFF;
+            curr[0] &= ~((value_mask >> 8) & 0xFF);
+            curr[1] &= ~(value_mask & 0xFF);
+
+            curr[0] |= (value_to_set >> 8) & 0xFF;
+            curr[1] |= value_to_set & 0xFF;
         }
         else
         {
-            curr[0] = value_to_set & 0xFF;
-            curr[1] = (value_to_set >> 8) & 0xFF;
+            curr[0] &= ~(value_mask & 0xFF);
+            curr[1] &= ~((value_mask >> 8) & 0xFF);
+
+            curr[0] |= value_to_set & 0xFF;
+            curr[1] |= (value_to_set >> 8) & 0xFF;
         }
         break;
 
     case 4:
         if (big_endian)
         {
-            curr[0] = (value_to_set >> 24) & 0xFF;
-            curr[1] = (value_to_set >> 16) & 0xFF;
-            curr[2] = (value_to_set >> 8) & 0xFF;
-            curr[3] = value_to_set & 0xFF;
+            curr[0] &= ~((value_mask >> 24) & 0xFF);
+            curr[1] &= ~((value_mask >> 16) & 0xFF);
+            curr[2] &= ~((value_mask >> 8) & 0xFF);
+            curr[3] &= ~(value_mask & 0xFF);
+
+            curr[0] |= (value_to_set >> 24) & 0xFF;
+            curr[1] |= (value_to_set >> 16) & 0xFF;
+            curr[2] |= (value_to_set >> 8) & 0xFF;
+            curr[3] |= value_to_set & 0xFF;
         }
         else
         {
+            curr[0] &= ~(value_mask & 0xFF);
+            curr[1] &= ~((value_mask >> 8) & 0xFF);
+            curr[2] &= ~((value_mask >> 16) & 0xFF);
+            curr[3] &= ~((value_mask >> 24) & 0xFF);
+
             curr[0] = value_to_set & 0xFF;
             curr[1] = (value_to_set >> 8) & 0xFF;
             curr[2] = (value_to_set >> 16) & 0xFF;
@@ -427,99 +263,52 @@ static void applyValue(uint8_t *curr, uint32_t value_to_set, int bytes_per_item,
         break;
 
     case 1:
-        if (bits < 8)
-        {
-            int bitpos;
-            uint8_t val = curr[0];
-            for (bitpos = 0; bitpos < 8; bitpos++)
-            {
-                if ((address_mask >> bitpos) & 1)
-                {
-                    *mask = ~((1 << bitpos) & 0xff);
-                    val &= *mask;
-                    val |= ((value_to_set >> bitpos) & 0x01) << bitpos;
-                }
-            }
-            curr[0] = val;
-        }
-        else
-            curr[0] = value_to_set & 0xff;
-        break;
-
     default:
-        curr[0] = value_to_set & 0xff;
+        curr[0] &= ~(value_mask & 0xFF);
+        curr[0] |= (value_to_set & 0xFF);
         break;
     }
 }
 
-static int applyRetroCheat(const CheatListEntryData *data, int *run_cheat)
+static int applyCheat(CheatEntryData *data, int index)
 {
+    int i;
+    CheatValue *value;
+    CheatCode *code;
     uint8_t *curr;
-    uint32_t curr_val;
-    uint32_t value_to_set = 0;
-    int bytes_per_item;
-    int bits;
-    uint32_t mask;
 
-    if (!*run_cheat)
+    if (!data->values) // 没有选项
+        return 0;
+
+    value = &data->values[data->select];
+
+    if (value->max_times != 0 && data->cur_times >= value->max_times)
+        return 0;
+
+    // 原生金手指
+    if (data->handler == CHEAT_HANDLER_TYPE_EMU && value->native)
     {
-        *run_cheat = 1;
+        retro_cheat_set(index, 1, value->native);
         return 0;
     }
 
-    if (!cheat_mmaps.memory_buf_list && createMemoryMaps() < 0)
+    if (!value->codes) // 没有代码
+        return 0;
+
+    if (!cheat_mmaps.memory_buf_list && createMemoryMaps() < 0) // 获取内存映射失败
         return -1;
 
-    if (setupSearchMeta(data->memory_search_size, &bytes_per_item, &bits, &mask) < 0)
-        return -1;
-
-    if (translateAddress(data->address, &curr) < 0)
-        return -1;
-
-    translateValue(curr, data->big_endian, bytes_per_item, &curr_val);
-
-    // applyRumble(data->rumble_type, data->rumble_port, data->rumble_value,
-    //             data->rumble_primary_duration, data->rumble_secondary_duration,
-    //             data->rumble_primary_strength, data->rumble_secondary_strength,
-    //             &data->rumble_prev_value, curr_val);
-
-    if (applyType(data->cheat_type, curr_val, data->value, &value_to_set, run_cheat))
+    for (i = 0; i < value->n_codes; i++)
     {
-        uint32_t offset = data->address;
-        uint32_t address_mask = data->address_mask;
-        int repeat_iter;
-        int bit_iter;
+        code = &value->codes[i];
+        if (translateAddress(code->address, &curr) < 0)
+            return -1;
 
-        for (repeat_iter = 0; repeat_iter <= data->repeat_count; repeat_iter++)
-        {
-            applyValue(curr, value_to_set, bytes_per_item, bits, data->big_endian, address_mask, &mask);
-
-            value_to_set += data->repeat_add_to_value;
-
-            if (address_mask != 0)
-                value_to_set = value_to_set % address_mask;
-
-            if (bits < 8)
-            {
-                for (bit_iter = 0; bit_iter < data->repeat_add_to_address; bit_iter++)
-                {
-                    address_mask = (address_mask << mask) & 0xFF;
-                    if (address_mask == 0)
-                    {
-                        address_mask = mask;
-                        offset++;
-                    }
-                }
-            }
-            else
-                offset += (data->repeat_add_to_address * bytes_per_item);
-
-            offset = offset % cheat_mmaps.total_memory_size;
-
-            if (translateAddress(offset, &curr) < 0)
-                return -1;
-        }
+        applyValue(curr, data->endian, code->value, code->bytes, code->mask);
     }
+
+    if (value->max_times != 0 && data->cur_times < value->max_times)
+        data->cur_times++;
 
     return 0;
 }
@@ -537,25 +326,11 @@ int Emu_ApplyCheatOption()
 
     LinkedListEntry *entry = LinkedListHead(core_cheat_list);
     int index = 0;
-    int run_cheat = 1;
 
     while (entry)
     {
-        CheatListEntryData *data = (CheatListEntryData *)LinkedListGetEntryData(entry);
-        if (data->enable)
-        {
-            if (data->handler == CHEAT_HANDLER_TYPE_RETRO)
-            {
-                // printf("[CHEAT] applyRetroCheat: %s\n", data->desc);
-                applyRetroCheat(data, &run_cheat);
-            }
-            else if (data->code)
-            {
-                // printf("[CHEAT] applyNativeCheat: %s = %s\n", data->desc, data->code);
-                retro_cheat_set(index, 1, data->code);
-            }
-        }
-
+        CheatEntryData *data = (CheatEntryData *)LinkedListGetEntryData(entry);
+        applyCheat(data, index);
         entry = LinkedListNext(entry);
         index++;
     }
@@ -579,10 +354,17 @@ static int cheatThreadEntry(SceSize args, void *argp)
         }
 
         uint64_t next_micros = sceKernelGetProcessTimeWide() + Emu_GetMicrosPerFrame();
+        if (cheat_wait > 0)
+        {
+            cheat_wait--;
+            goto NEXT;
+        }
+
         Emu_LockRunGameMutex();
         Emu_ApplyCheatOption();
         Emu_UnlockRunGameMutex();
 
+    NEXT:
         sceKernelUnlockLwMutex(&cheat_mutex, 1);
 
         uint64_t cur_micros = sceKernelGetProcessTimeWide();
@@ -629,11 +411,9 @@ static int finishCheatThread()
     return 0;
 }
 
-int Emu_ResetCheat()
+int Emu_SetCheatWait(int frames)
 {
-    cleanMemoryMaps();
-    createMemoryMaps();
-    cheat_reset = 1;
+    cheat_wait = frames;
 
     return 0;
 }

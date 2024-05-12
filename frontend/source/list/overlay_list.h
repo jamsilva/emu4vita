@@ -12,7 +12,7 @@ typedef struct
     int *viewport_height;
     int *viewport_x;
     int *viewport_y;
-} OverlayListEntryData;
+} OverlayEntryData;
 
 LinkedListEntry *OverlayListFindEntryByName(LinkedList *list, const char *name);
 int OverlayListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size);

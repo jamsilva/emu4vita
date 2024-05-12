@@ -25,20 +25,20 @@ static int OverlayThreadEntry(SceSize args, void *argp)
     graphics_overlay_list = NewOverlayList();
 
     // Try load overlay list from app data overlays dir
-    snprintf(path, MAX_PATH_LENGTH, "%s/%s/%s", APP_DATA_DIR, OVERLAYS_DIR_NAME, OVERLAYS_CONFIG_NAME);
+    snprintf(path, MAX_PATH_LENGTH, "%s/%s/%s", APP_DATA_DIR, OVERLAYS_DIR_NAME, OVERLAYS_INI_NAME);
     ret = OverlayListGetEntries(graphics_overlay_list, path);
 
     // Try load overlay list from private assets dir
     if (ret < 0 && private_assets_dir)
     {
-        snprintf(path, MAX_PATH_LENGTH, "%s/%s/%s", private_assets_dir, OVERLAYS_DIR_NAME, OVERLAYS_CONFIG_NAME);
+        snprintf(path, MAX_PATH_LENGTH, "%s/%s/%s", private_assets_dir, OVERLAYS_DIR_NAME, OVERLAYS_INI_NAME);
         ret = OverlayListGetEntries(graphics_overlay_list, path);
     }
 
     // Try load overlay list from public assets dir
     if (ret < 0 && public_assets_dir)
     {
-        snprintf(path, MAX_PATH_LENGTH, "%s/%s/%s", public_assets_dir, OVERLAYS_DIR_NAME, OVERLAYS_CONFIG_NAME);
+        snprintf(path, MAX_PATH_LENGTH, "%s/%s/%s", public_assets_dir, OVERLAYS_DIR_NAME, OVERLAYS_INI_NAME);
         ret = OverlayListGetEntries(graphics_overlay_list, path);
     }
 

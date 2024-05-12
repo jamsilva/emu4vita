@@ -17,7 +17,7 @@ typedef struct
     char *name;
     int name_length;
     int is_folder;
-} FileListEntryData;
+} FileEntryData;
 
 typedef struct
 {

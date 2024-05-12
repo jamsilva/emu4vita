@@ -18,7 +18,7 @@ int Retro_GetVariable(struct retro_variable *var)
     if (!entry)
         return -1;
 
-    OptionListEntryData *data = (OptionListEntryData *)LinkedListGetEntryData(entry);
+    OptionEntryData *data = (OptionEntryData *)LinkedListGetEntryData(entry);
     var->value = data->values[data->select].value;
 
     return 0;
@@ -33,7 +33,7 @@ int Retro_SetCoreOptionsDisplay(const struct retro_core_option_display *option_d
     if (!entry)
         return -1;
 
-    OptionListEntryData *data = (OptionListEntryData *)LinkedListGetEntryData(entry);
+    OptionEntryData *data = (OptionEntryData *)LinkedListGetEntryData(entry);
     data->visibility = option_display->visible;
 
     return 0;
@@ -64,7 +64,7 @@ int Retro_SetOptionListFromVariables(struct retro_variable *varialbes)
     int i, j;
     for (i = 0; varialbes[i].key; i++)
     {
-        OptionListEntryData *data = (OptionListEntryData *)calloc(1, sizeof(OptionListEntryData));
+        OptionEntryData *data = (OptionEntryData *)calloc(1, sizeof(OptionEntryData));
         if (!data)
             continue;
         LinkedListAdd(core_option_list, data);
@@ -255,7 +255,7 @@ int Retro_SetOptionListFromOptions(void *options, int type)
         if (!key)
             break;
 
-        OptionListEntryData *data = (OptionListEntryData *)calloc(1, sizeof(OptionListEntryData));
+        OptionEntryData *data = (OptionEntryData *)calloc(1, sizeof(OptionEntryData));
         if (!data)
             continue;
         LinkedListAdd(core_option_list, data);

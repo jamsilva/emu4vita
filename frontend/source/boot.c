@@ -14,8 +14,8 @@
 
 #define BOOT_KEY_BOOT_MODE "boot_mode"
 #define BOOT_KEY_GAME_PATH "game_path"
-#define BOOT_KEY_PRIVATE_ASSETS_DIR "core_assets_dir"
-#define BOOT_KEY_PUBLIC_ASSETS_DIR "common_assets_dir"
+#define BOOT_KEY_PRIVATE_ASSETS_DIR "private_assets_dir"
+#define BOOT_KEY_PUBLIC_ASSETS_DIR "public_assets_dir"
 #define BOOT_KEY_RESTORE_APP_PATH "restore_app_path"
 
 static int boot_mode = 0;
@@ -49,7 +49,7 @@ static int BootReadParam(const char *args)
     char *name = NULL;
     char *value = NULL;
 
-    if (StringReadConfigLine(args, &name, &value) < 0)
+    if (!StringReadConfigLine(args, NULL, &name, &value))
         return -1;
 
     if (strcasecmp(name, BOOT_KEY_BOOT_MODE) == 0)
@@ -138,7 +138,7 @@ int BootLoadExecForGame(const char *app_path, const char *game_path, const char 
         return -1;
 
     char boot_mode_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=%d", BOOT_KEY_BOOT_MODE, BOOT_MODE_GAME);
+    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%d\"", BOOT_KEY_BOOT_MODE, BOOT_MODE_GAME);
 
     char game_path_param[MAX_CONFIG_LINE_LENGTH];
     snprintf(game_path_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", BOOT_KEY_GAME_PATH, game_path);
@@ -167,7 +167,7 @@ int BootLoadExecForCore(const char *app_path, const char *assets_dir)
         return -1;
 
     char boot_mode_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=%d", BOOT_KEY_BOOT_MODE, BOOT_MODE_ARCH);
+    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%d\"", BOOT_KEY_BOOT_MODE, BOOT_MODE_ARCH);
 
     char private_assets_param[MAX_CONFIG_LINE_LENGTH];
     snprintf(private_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", BOOT_KEY_PRIVATE_ASSETS_DIR, assets_dir);

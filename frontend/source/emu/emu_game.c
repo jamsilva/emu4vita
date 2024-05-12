@@ -165,7 +165,7 @@ void Emu_ResetGame()
         retro_reset();
         retro_run();
         Emu_CleanAudio();
-        Emu_ResetCheat();
+        Emu_SetCheatWait(100);
         game_resetting = 0;
     }
 }
@@ -409,6 +409,7 @@ int Emu_LoadGame()
     Retro_SetControllerPortDevices();
     Emu_LoadSrm(); // Auto load srm
     retro_run();   // Run one frame to fix some bug
+    Emu_SetCheatWait(100);
 
     if (!game_reloading) // 重载游戏的话不加载存档
     {
@@ -420,7 +421,8 @@ int Emu_LoadGame()
         }
         if (state_num >= -1)
         {
-            Emu_LoadState(state_num);
+            if (Emu_LoadState(state_num) == 0)
+                Emu_SetCheatWait(0);
         }
     }
 

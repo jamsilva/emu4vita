@@ -8,6 +8,18 @@
 #include "utils_string.h"
 #include "utils.h"
 
+char *strnchr(const char *str, size_t n, int c)
+{
+    for (size_t i = 0; i < n; ++i)
+    {
+        if (str[i] == c)
+        {
+            return (char *)&(str[i]);
+        }
+    }
+    return NULL;
+}
+
 void TrimString(char *str)
 {
     int len = strlen(str);
@@ -47,7 +59,7 @@ int StringToBoolean(const char *str)
     return -1;
 }
 
-int StringGetLine(const char *buf, int size, char **pline)
+int StringGetLine(const char *buf, int size, char **line)
 {
     int n = 0;
     int i = 0;
@@ -63,102 +75,137 @@ int StringGetLine(const char *buf, int size, char **pline)
         n++;
     }
 
-    if (pline && n > 0)
+    if (line && n > 0)
     {
-        char *line = malloc(n + 1);
-        if (line)
+        *line = malloc(n + 1);
+        if (*line)
         {
-            strncpy(line, buf, n);
-            line[n] = '\0';
-            *pline = line;
+            strncpy(*line, buf, n);
+            (*line)[n] = '\0';
         }
     }
 
     return i;
 }
 
-int StringReadConfigLine(const char *line, char **pkey, char **pvalue)
+static int getSection(const char *str, char **section, size_t n)
+{
+    const char *head = str;
+    const char *tail = str + n;
+
+    if (*head++ != '[')
+        return 0;
+
+    const char *p = strnchr(head, tail - head, ']');
+    if (!p)
+        return 0;
+
+    int len = p - head;
+
+    *section = malloc(len + 1);
+    if (*section)
+    {
+        strncpy(*section, head, len);
+        (*section)[len] = '\0';
+        // printf("SECTION: %s\n", *section);
+        return 1;
+    }
+
+    return 0;
+}
+
+static int getElement(const char *str, char **key, char **value, size_t n)
+{
+    int len;
+    const char *head = str;
+    const char *tail = str + n;
+    const char *p = str;
+
+    // Get token
+    p = strnchr(head, tail - head, '=');
+    if (!p)
+        return 0;
+
+    // Key
+    len = p - head;
+    *key = malloc(len + 1);
+    if (!*key)
+        goto FAILED;
+    strncpy(*key, head, len);
+    (*key)[len] = '\0';
+    TrimString(*key);
+    // printf("KEY: %s\n", *key);
+
+    head = p + 1;
+    while (*head == ' ' || *head == '\t')
+        head++;
+
+    if (*head == '"')
+    {
+        head++;
+        p = strnchr(head, tail - head, '"');
+        if (!p)
+            goto FAILED;
+    }
+    else
+    {
+        p = tail;
+        while ((*(p - 1) == ' ' || *(p - 1) == '\t') && p > head)
+            p--;
+    }
+
+    // value
+    len = p - head;
+    *value = malloc(len + 1);
+    if (!*value)
+        goto FAILED;
+    strncpy(*value, head, len);
+    (*value)[len] = '\0';
+    // printf("VALUE: %s\n", *value);
+
+    return 1;
+
+FAILED:
+    if (*key)
+    {
+        free(*key);
+        *key = NULL;
+    }
+    if (*value)
+    {
+        free(*value);
+        *value = NULL;
+    }
+    return 0;
+}
+
+int StringReadConfigLine(const char *line, char **section, char **key, char **value)
 {
     if (!line)
-        return -1;
+        return 0;
 
-    char *key = NULL;
-    char *value = NULL;
     const char *head = line;
     const char *tail = line + strlen(line);
-    int len;
 
     // Trim at beginning
     while (*head == ' ' || *head == '\t')
         head++;
 
     // Ignore comments #1
-    if (head[0] == '#')
+    if (*head == '#')
     {
-        // printf("IGNORE %s\n", line);
-        goto FAILED;
+        // printf("IGNORE: %s\n", line);
+        return 0;
     }
+    // printf("LINE: %s\n", line);
 
-    // Ignore comments #2
-    const char *p = strchr(head, '#');
-    if (p)
-    {
-        // printf("IGNORE %s\n", p);
-        tail = p;
-    }
+    if (section && getSection(head, section, tail - head))
+        return 1;
 
-    // Get token
-    p = strchr(head, '=');
-    if (!p || p >= tail)
-        goto FAILED;
+    if (key && value && getElement(head, key, value, tail - head))
+        return 1;
 
-    // Key
-    len = p - head;
-    key = malloc(len + 1);
-    if (!key)
-        goto FAILED;
-    strncpy(key, head, len);
-    key[len] = '\0';
-    TrimString(key);
-    // printf("KEY: %s\n", key);
-
-    head = p + 1;
-    while (*head == ' ' || *head == '\t')
-        head++;
-
-    if (head[0] == '"') // String
-    {
-        head++;
-        p = strchr(head, '"');
-        if (!p || p >= tail)
-            goto FAILED;
-    }
-    else // Decimal
-    {
-        p = tail;
-        while (p > head && (*(p - 1) == ' ' || *(p - 1) == '\t'))
-            p--;
-    }
-
-    // Value
-    len = p - head;
-    value = malloc(len + 1);
-    if (!value)
-        goto FAILED;
-    strncpy(value, head, len);
-    value[len] = '\0';
-    // printf("VALUE: %s\n", value);
-
-    *pkey = key;
-    *pvalue = value;
     return 0;
-
-FAILED:
-    if (key)
-        free(key);
-    if (value)
-        free(value);
-    return -1;
 }
 
 char *StringMakeShortByWidth(const char *string, int limit_w)

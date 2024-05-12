@@ -192,7 +192,7 @@ int Setting_SetCoreMenu(LinkedList *list)
     int i, j;
     for (i = 0; i < l_length && entry; i++)
     {
-        OptionListEntryData *data = (OptionListEntryData *)LinkedListGetEntryData(entry);
+        OptionEntryData *data = (OptionEntryData *)LinkedListGetEntryData(entry);
 
         // Disable use lang
         items[i].name.lang = LANG_NULL;
@@ -286,10 +286,10 @@ int Setting_SetCheatMenu(LinkedList *list)
 
     LinkedListEntry *entry = LinkedListHead(list);
 
-    int i;
+    int i, j;
     for (i = 0; i < l_length && entry; i++)
     {
-        CheatListEntryData *data = (CheatListEntryData *)LinkedListGetEntryData(entry);
+        CheatEntryData *data = (CheatEntryData *)LinkedListGetEntryData(entry);
 
         // Disable use lang
         items[i].name.lang = LANG_NULL;
@@ -299,7 +299,7 @@ int Setting_SetCheatMenu(LinkedList *list)
         char *desc = data->desc;
         if (desc)
         {
-            // printf("cheat_option: name: %s\n", desc);
+            // printf("cheat_%d: %s\n", i, desc);
             items[i].name.string = (char *)malloc(strlen(desc) + 1);
             if (items[i].name.string)
                 strcpy(items[i].name.string, desc);
@@ -317,15 +317,28 @@ int Setting_SetCheatMenu(LinkedList *list)
         items[i].onOptionClean = Setting_onStrArrayOptionClean;
 
         // Item option value
-        option->value = &(data->enable);
+        option->value = &(data->select);
 
         // Item option names
-        option->n_names = 2;
-        option->names = (LangString *)calloc(option->n_names, sizeof(LangString));
+        option->names = (LangString *)calloc(data->n_values, sizeof(LangString));
         if (!option->names)
             continue;
-        option->names[0].lang = LANG_NO;
-        option->names[1].lang = LANG_YES;
+        option->n_names = data->n_values;
+
+        for (j = 0; j < option->n_names; j++)
+        {
+            // Disable use lang
+            option->names[j].lang = LANG_NULL;
+
+            char *name = data->values[j].label;
+            if (name)
+            {
+                // printf("  option_%d: %s\n", j, name);
+                option->names[j].string = (char *)malloc(strlen(name) + 1);
+                if (option->names[j].string)
+                    strcpy(option->names[j].string, name);
+            }
+        }
 
         entry = LinkedListNext(entry);
     }
@@ -345,7 +358,7 @@ int Setting_SetOverlayOption(LinkedList *list)
 {
     if (!list)
         return -1;
-    
+
     StrArrayOption *option = Setting_GetOverlaySelectOption();
     if (!option)
         return -1;
@@ -362,8 +375,6 @@ int Setting_SetOverlayOption(LinkedList *list)
 
     names[0].lang = LANG_NONE; // The first one is none
 
-    printf("Setting_SetOverlayOption: length=%d\n", ls_length);
-
     LinkedListEntry *entry = LinkedListHead(list);
 
     int i;
@@ -371,10 +382,10 @@ int Setting_SetOverlayOption(LinkedList *list)
     {
         names[i].lang = LANG_NULL;
 
-        OverlayListEntryData *data = (OverlayListEntryData *)LinkedListGetEntryData(entry);
+        OverlayEntryData *data = (OverlayEntryData *)LinkedListGetEntryData(entry);
         if (data->name)
         {
-            printf("overlay_option: name = %s\n", data->name);
+            // printf("overlay_option: name = %s\n", data->name);
             names[i].string = (char *)malloc(strlen(data->name) + 1);
             if (names[i].string)
                 strcpy(names[i].string, data->name);

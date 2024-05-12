@@ -10,7 +10,7 @@
 
 static void freeEntryData(void *data)
 {
-    ConfigListEntryData *e_data = (ConfigListEntryData *)data;
+    ConfigEntryData *e_data = (ConfigEntryData *)data;
     if (e_data)
     {
         if (e_data->key)
@@ -30,7 +30,7 @@ LinkedListEntry *ConfigListFindEntryByKey(LinkedList *list, const char *key)
 
     while (entry)
     {
-        ConfigListEntryData *data = (ConfigListEntryData *)LinkedListGetEntryData(entry);
+        ConfigEntryData *data = (ConfigEntryData *)LinkedListGetEntryData(entry);
 
         if (data->key && strcmp(data->key, key) == 0)
             return entry;
@@ -57,7 +57,7 @@ int ConfigListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
         size -= 3;
     }
 
-    ConfigListEntryData *data = NULL;
+    ConfigEntryData *data = NULL;
     char *line = NULL;
     char *name = NULL, *value = NULL;
 
@@ -67,10 +67,10 @@ int ConfigListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
         // printf("StringGetLine: line = %s\n", line);
         if (res > 0)
         {
-            if (StringReadConfigLine(line, &name, &value) >= 0)
+            if (StringReadConfigLine(line, NULL, &name, &value))
             {
                 // printf("StringGetLine: name = %s, value = %s\n", name, value);
-                data = (ConfigListEntryData *)calloc(1, sizeof(ConfigListEntryData));
+                data = (ConfigEntryData *)calloc(1, sizeof(ConfigEntryData));
                 if (data)
                 {
                     LinkedListAdd(list, data);

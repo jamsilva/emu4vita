@@ -3,11 +3,11 @@
 
 #include "linked_list.h"
 
-typedef struct ConfigListEntryData
+typedef struct ConfigEntryData
 {
     char *key;
     char *value;
-} ConfigListEntryData;
+} ConfigEntryData;
 
 LinkedListEntry *ConfigListFindEntryByKey(LinkedList *list, const char *key);
 int ConfigListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size);

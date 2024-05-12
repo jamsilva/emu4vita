@@ -159,7 +159,7 @@ int Archive_LoadCacheConfig()
         if (res > 0)
         {
             // printf("StringGetLine: line = %s\n", line);
-            if (StringReadConfigLine(line, &name, &value) >= 0)
+            if (StringReadConfigLine(line, NULL, &name, &value))
             {
                 // printf("StringReadConfigLine: name = %s, value = %s\n", name, value);
                 sprintf(path, "%s/%s", CORE_CACHE_DIR, value);
