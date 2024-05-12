@@ -58,7 +58,7 @@ DEFINES :=
 WARNINGS := \
 	-Wall
 
-CFLAGS    += -DVITA -D__vita__ -O3
+CFLAGS    += -DVITA -O3
 ASFLAGS   := $(CFLAGS) $(WARNINGS) $(INCDIRS)
 
 CFLAGS    += $(WARNINGS) $(INCDIRS) $(DEFINES)

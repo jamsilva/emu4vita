@@ -98,7 +98,7 @@ WARNINGS := \
 	-Wall \
 	-Wno-format-truncation
 
-CFLAGS    := -DVITA -D__vita__ -O3
+CFLAGS    := -DVITA -O3
 ASFLAGS   := $(CFLAGS) $(WARNINGS) $(INCDIRS)
 
 CFLAGS    += $(WARNINGS) $(INCDIRS) $(DEFINES)

@@ -120,11 +120,20 @@ static int getElement(const char *str, char **key, char **value, size_t n)
     const char *head = str;
     const char *tail = str + n;
     const char *p = str;
+    const char *p2;
 
     // Get token
     p = strnchr(head, tail - head, '=');
     if (!p)
         return 0;
+
+    // Ignore comments #1
+    p2 = strnchr(head, p - head, '#');
+    if (p2)
+    {
+        // printf("IGNORE #1: %s\n", p2);
+        return 0;
+    }
 
     // Key
     len = p - head;
@@ -150,9 +159,19 @@ static int getElement(const char *str, char **key, char **value, size_t n)
     else
     {
         p = tail;
+        // Ignore comments #2
+        p2 = strnchr(head, tail - head, '#');
+        if (p2)
+        {
+            // printf("IGNORE #2: %s\n", p2);
+            p = p2;
+        }
         while ((*(p - 1) == ' ' || *(p - 1) == '\t') && p > head)
             p--;
     }
+
+    if (head >= p) // Null value
+        goto FAILED;
 
     // value
     len = p - head;
@@ -194,7 +213,7 @@ int StringReadConfigLine(const char *line, char **section, char **key, char **va
     // Ignore comments #1
     if (*head == '#')
     {
-        // printf("IGNORE: %s\n", line);
+        // printf("IGNORE: %s\n", head);
         return 0;
     }
     // printf("LINE: %s\n", line);

@@ -159,7 +159,7 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
         p2 = strchr(p, ';'); // 查找下一组代码
         if (!p2)
             break;
-        //printf("  code_%d: address=0x%X, value=0x%X, bytes=%u, mask=0x%X\n", i, code->address, code->value, code->bytes, code->mask);
+        // printf("  code_%d: address=0x%X, value=0x%X, bytes=%u, mask=0x%X\n", i, code->address, code->value, code->bytes, code->mask);
         p = p2 + 1;
     }
 
@@ -262,9 +262,11 @@ int CheatListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
             if (line)
             {
                 // printf("GetLine: %s\n", line);
-                StringReadConfigLine(line, &section, &key, &value);
-                // printf("ReadLine: section=%s, key=%s, value=%s\n", section ? section : "null", key ? key : "null", value ? value : "null");
-                getEntryData(list, &data, section, key, value);
+                if (StringReadConfigLine(line, &section, &key, &value))
+                {
+                    // printf("ReadLine: section=%s, key=%s, value=%s\n", section ? section : "null", key ? key : "null", value ? value : "null");
+                    getEntryData(list, &data, section, key, value);
+                }
                 free(line);
                 line = NULL;
                 section = NULL;
