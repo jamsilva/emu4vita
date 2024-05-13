@@ -41,7 +41,7 @@ void retroLogCallback(enum retro_log_level level, const char *fmt, ...)
     vsprintf(string, fmt, list);
     va_end(list);
 
-#ifdef DEBUG
+#ifdef DEBUG_RPINTF
     printf(string);
 #endif
 
@@ -208,7 +208,10 @@ static void cleanMemoryMaps(struct retro_memory_map *mmaps)
     if (mmaps)
     {
         if (mmaps->descriptors)
+        {
             free((void *)mmaps->descriptors);
+            mmaps->descriptors = NULL;
+        }
         mmaps->num_descriptors = 0;
     }
 }

@@ -31,7 +31,7 @@ int APP_LOG(const char *text, ...)
     vsprintf(buf + strlen(buf), text, list);
     va_end(list);
 
-#ifdef DEBUG
+#ifdef DEBUG_RPINTF
     printf(buf);
 #endif
 

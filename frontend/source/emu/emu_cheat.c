@@ -113,7 +113,7 @@ int Emu_SaveCheatOption()
     return CheatListSaveConfig(core_cheat_list, path);
 }
 
-static void cleanMemoryMaps()
+static void cleanCheatMemoryMaps()
 {
     if (cheat_mmaps.memory_buf_list)
         free(cheat_mmaps.memory_buf_list);
@@ -122,9 +122,9 @@ static void cleanMemoryMaps()
     memset(&cheat_mmaps, 0, sizeof(CheatMemoryMap));
 }
 
-static int createMemoryMaps()
+static int createCheatMemoryMaps()
 {
-    cleanMemoryMaps();
+    cleanCheatMemoryMaps();
 
     if (core_memory_maps.num_descriptors > 0)
     {
@@ -163,7 +163,7 @@ static int createMemoryMaps()
             }
         }
         else
-            cleanMemoryMaps();
+            cleanCheatMemoryMaps();
     }
 
     if (cheat_mmaps.num_memory_buffers == 0)
@@ -189,7 +189,7 @@ static int createMemoryMaps()
     return 0;
 
 FAILED:
-    cleanMemoryMaps();
+    cleanCheatMemoryMaps();
     return -1;
 }
 
@@ -295,7 +295,7 @@ static int applyCheat(CheatEntryData *data, int index)
     if (!value->codes) // 没有代码
         return 0;
 
-    if (!cheat_mmaps.memory_buf_list && createMemoryMaps() < 0) // 获取内存映射失败
+    if (!cheat_mmaps.memory_buf_list && createCheatMemoryMaps() < 0) // 获取内存映射失败
         return -1;
 
     for (i = 0; i < value->n_codes; i++)
@@ -428,7 +428,7 @@ int Emu_InitCheat()
     if (Emu_LoadCheatOption() < 0)
         goto FAILED;
 
-    createMemoryMaps();
+    createCheatMemoryMaps();
 
     sceKernelCreateLwMutex(&cheat_mutex, "emu_cheat_mutex", 2, 0, NULL);
 
@@ -455,7 +455,7 @@ int Emu_DeinitCheat()
     finishCheatThread();
     sceKernelDeleteLwMutex(&cheat_mutex);
     Emu_CleanCheatOption();
-    cleanMemoryMaps();
+    cleanCheatMemoryMaps();
 
     APP_LOG("[CHEAT] Cheat deinit OK!\n");
     return 0;
