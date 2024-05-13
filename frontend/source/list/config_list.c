@@ -59,7 +59,7 @@ int ConfigListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
 
     ConfigEntryData *data = NULL;
     char *line = NULL;
-    char *name = NULL, *value = NULL;
+    char *key = NULL, *value = NULL;
 
     do
     {
@@ -67,29 +67,35 @@ int ConfigListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
         // printf("StringGetLine: line = %s\n", line);
         if (res > 0)
         {
-            if (StringReadConfigLine(line, NULL, &name, &value))
+            if (StringReadConfigLine(line, NULL, &key, &value))
             {
-                // printf("StringGetLine: name = %s, value = %s\n", name, value);
+                // printf("StringGetLine: key=%s, value=%s\n", key, value);
                 data = (ConfigEntryData *)calloc(1, sizeof(ConfigEntryData));
                 if (data)
                 {
                     LinkedListAdd(list, data);
-                    data->key = name;
+                    data->key = key;
                     data->value = value;
-                    name = NULL;
+                    key = NULL;
                     value = NULL;
                 }
             }
 
             if (line)
+            {
                 free(line);
-            line = NULL;
-            if (name)
-                free(name);
-            name = NULL;
+                line = NULL;
+            }
+            if (key)
+            {
+                free(key);
+                key = NULL;
+            }
             if (value)
+            {
                 free(value);
-            value = NULL;
+                value = NULL;
+            }
 
             size -= res;
             p += res;

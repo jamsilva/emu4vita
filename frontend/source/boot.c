@@ -56,39 +56,39 @@ FAILED:
 
 static int BootReadParam(const char *args)
 {
-    char *name = NULL;
+    char *key = NULL;
     char *value = NULL;
 
-    if (!StringReadConfigLine(args, NULL, &name, &value))
+    if (!StringReadConfigLine(args, NULL, &key, &value))
         return -1;
 
-    if (strcasecmp(name, BOOT_KEY_BOOT_MODE) == 0)
+    if (strcasecmp(key, BOOT_KEY_BOOT_MODE) == 0)
     {
         boot_mode = StringToDecimal(value);
     }
-    else if (strcasecmp(name, BOOT_KEY_GAME_PATH) == 0)
+    else if (strcasecmp(key, BOOT_KEY_GAME_PATH) == 0)
     {
         boot_game_path = value;
         value = NULL;
     }
-    else if (strcasecmp(name, BOOT_KEY_PRIVATE_ASSETS_DIR) == 0)
+    else if (strcasecmp(key, BOOT_KEY_PRIVATE_ASSETS_DIR) == 0)
     {
         private_assets_dir = value;
         value = NULL;
     }
-    else if (strcasecmp(name, BOOT_KEY_PUBLIC_ASSETS_DIR) == 0)
+    else if (strcasecmp(key, BOOT_KEY_PUBLIC_ASSETS_DIR) == 0)
     {
         public_assets_dir = value;
         value = NULL;
     }
-    else if (strcasecmp(name, BOOT_KEY_RESTORE_APP_PATH) == 0)
+    else if (strcasecmp(key, BOOT_KEY_RESTORE_APP_PATH) == 0)
     {
         restore_app_path = value;
         value = NULL;
     }
 
-    if (name)
-        free(name);
+    if (key)
+        free(key);
     if (value)
         free(value);
 

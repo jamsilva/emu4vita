@@ -67,6 +67,8 @@ static int TextViewUpdate(void *view)
     if (textView->text_ori)
     {
         int text_max_w = layout_available_w - params->padding_left - params->padding_right;
+        if (params->layout_w > 0 && params->layout_w < layout_available_w)
+            text_max_w = params->layout_w - params->padding_left - params->padding_right;
 
         if (textView->text_ori_w > text_max_w)
         {

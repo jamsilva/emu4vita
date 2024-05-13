@@ -98,7 +98,6 @@ int OptionListLoadConfig(LinkedList *list, const char *path)
                     if (data->values[i].value && strcmp(data->values[i].value, c_data->value) == 0)
                     {
                         data->select = i;
-                        // printf("Option get config: key: %s, value: %s, select: %d\n", data->key, data->values[i].value, i);
                         break;
                     }
                 }

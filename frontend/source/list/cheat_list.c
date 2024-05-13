@@ -101,7 +101,7 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
         tail--;
 
     if (head >= tail) // 代码为空
-        return 0;
+        return 1;
 
     len = tail - head;
     value->native = malloc(len + 1); // 保存原生代码

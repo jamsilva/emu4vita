@@ -186,15 +186,12 @@ static LinkedListEntry *LinkedListAddInsert(LinkedList *list, LinkedListEntry *i
     if (insert && insert->parent != list)
         return NULL;
 
-    LinkedListEntry *entry = malloc(sizeof(LinkedListEntry));
+    LinkedListEntry *entry = calloc(1, sizeof(LinkedListEntry));
     if (!entry)
         return NULL;
 
-    entry->next = NULL;
-    entry->prev = NULL;
     entry->data = data;
     entry->parent = list;
-    entry->freeEntryData = NULL;
 
     if (list->head == NULL)
     {
@@ -271,7 +268,6 @@ void LinkedListEmpty(LinkedList *list)
         LinkedListEntry *next = entry->next;
         if (entry->data)
         {
-            // printf("list->freeEntryData: %p, entry->freeEntryData: %p, entry->data: %p\n", list->freeEntryData, entry->freeEntryData, entry->data);
             if (entry->freeEntryData)
                 entry->freeEntryData(entry->data);
             else if (list->freeEntryData)

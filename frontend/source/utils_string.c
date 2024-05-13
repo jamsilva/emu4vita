@@ -278,58 +278,60 @@ char *StringMakeShortByWidth(const char *string, int limit_w)
     return res;
 }
 
-char *StringBreakLineByWidth(const char *string, int limit_w)
+char *StringBreakLineByWidth(const char *str, int limit_w)
 {
-    if (!string)
+    if (!str)
         return NULL;
 
-    int len = strlen(string);
+    int len = strlen(str);
     int new_len = len + 128; // 预留128个字符以添加\n
     char *res = malloc(new_len + 1);
     if (!res)
         return NULL;
-    strcpy(res, string);
 
     char ch;
+    char *tmp;
     int w = 0, max_w = 0;
-    int move_len = 0;
-    int i, count;
-    for (i = 0; i < len; i += count)
+    int i, j, count;
+    for (i = 0, j = 0; i < len; i += count, j += count)
     {
-        if (res[i] == '\n')
+        if (str[i] == '\n')
         {
+            res[j] = '\n';
             max_w = 0;
             count = 1;
             continue;
         }
 
-        count = GetUTF8Count(&res[i]);
+        count = GetUTF8Count(&str[i]);
         if (i + count > len) // 异常字符停止
         {
-            res[i] = '\0';
+            res[j] = '\0';
             break;
         }
 
-        ch = res[i + count];
-        res[i + count] = '\0';
-        w = GUI_GetTextWidth(&res[i]);
-        res[i + count] = ch;
+        if (j + (count + 1) > new_len) // count+1 预留\n空间
+        {
+            new_len += 128;
+            tmp = realloc(res, new_len + 1); // 扩展内存
+            if (!tmp)
+            {
+                free(res);
+                return NULL;
+            }
+            res = tmp;
+        }
+        strncpy(&res[j], &str[i], count);
+
+        ch = res[j + count];
+        res[j + count] = '\0';
+        w = GUI_GetTextWidth(&res[j]);
+        res[j + count] = ch;
 
         if (max_w + w > limit_w)
         {
-            // 需留出一个字符添加\n，对应下面的len++不会超过new_len的长度
-            if (len >= new_len)
-            {
-                len = new_len - 1;
-                res[len] = '\0';
-            }
-
-            // 往后移动一个字符以添加\n
-            move_len = len - i + 1; // +1包含\0
-            memmove(&res[i + 1], &res[i], move_len);
-            res[i] = '\n';
-            i++;   // 前移跳过新添加的\n
-            len++; // 因添加了\n长度增长
+            res[j++] = '\n'; // 添加换行符并前移一字节
+            strncpy(&res[j], &str[i], count);
             max_w = w;
         }
         else
@@ -337,6 +339,14 @@ char *StringBreakLineByWidth(const char *string, int limit_w)
             max_w += w;
         }
     }
+
+    if (j < new_len)
+    {
+        tmp = realloc(res, j + 1); // 缩减内存
+        if (tmp)
+            res = tmp;
+    }
+    res[j] = '\0';
 
     return res;
 }
@@ -346,73 +356,86 @@ int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, i
     if (!list || !buffer)
         return 0;
 
-    char *start = buffer;
-    char *finish = buffer + size;
-    char *last_cut_p = start;
-    char *p = start;
-    char *cut = start;
+    char *head = buffer;
+    char *tail = buffer + size;
+    char *cut = buffer;
+    char *cur = buffer;
+    char *sep = buffer;
     int line_w = 0;
     int max_w = 0;
-    int last_cut_w = 0;
+    int cut_w = 0;
     int w;
     int count;
     char ch;
-    while (p < finish)
+
+    while (cur < tail)
     {
-        count = GetUTF8Count(p);
-        ch = *(p + count);
-        *(p + count) = '\0';
-        w = GUI_GetTextWidth(p);
-        *(p + count) = ch;
-
-        if (*p == ' ' || *p == '\t' || count > 1)
+        if (*cur == '\n')
         {
-            last_cut_p = p + count;
-            last_cut_w = line_w + w;
-        }
-
-        if (*p == '\n' || line_w + w > limit_width)
-        {
-            cut = p;
-
-            // Check english word truncated
-            if ((p > start && last_cut_p > start) && (IS_ENGLISH_CHARACTER(*p) && IS_ENGLISH_CHARACTER(*(p - 1))))
-            {
-                cut = last_cut_p; // Go back to the last space, current word will be in the next line
-                w = line_w + w - last_cut_w;
-                line_w = last_cut_w;
-                last_cut_w = 0;
-            }
-
-            ch = *cut;
-            *cut = '\0';
-            StringListAdd(list, start);
-            *cut = ch;
+            *cur = '\0';
+            StringListAdd(list, head);
+            *cur = '\n';
 
             if (line_w > max_w)
                 max_w = line_w;
+            line_w = cut_w = 0;
+            head = cut = ++cur;
+            continue;
+        }
 
-            if (*cut == '\n')
+        count = GetUTF8Count(cur);
+        if (cur + count > tail) // 异常字符停止
+        {
+            ch = *cur;
+            *cur = '\0';
+            StringListAdd(list, head);
+            *cur = ch;
+            break;
+        }
+
+        ch = *(cur + count);
+        *(cur + count) = '\0';
+        w = GUI_GetTextWidth(cur);
+        *(cur + count) = ch;
+
+        if (line_w + w > limit_width)
+        {
+            // 判断是否当前为英文字符被截断
+            if (cur > head && IS_ENGLISH_CHARACTER(*cur) && IS_ENGLISH_CHARACTER(*(cur - 1)))
             {
-                start = cut + 1;
-                line_w = 0;
+                sep = cut; // 回退到可截断的位置
             }
             else
             {
-                start = cut;
-                line_w = w;
+                sep = cur;
+                cut_w = line_w;
             }
-        }
-        else
-        {
-            line_w += w;
+
+            if (cut_w > max_w)
+                max_w = cut_w;
+
+            ch = *sep;
+            *sep = '\0';
+            StringListAdd(list, head);
+            *sep = ch;
+
+            line_w -= cut_w;
+            cut_w = 0;
+            head = cut = sep;
         }
 
-        p += count;
+        if (*cur == ' ' || *cur == '\t' || count > 1) // 记录回退位置，空格、制表符或大于1字节的字符
+        {
+            cut = cur + count;
+            cut_w = line_w + w;
+        }
+
+        line_w += w;
+        cur += count;
     }
 
-    if (start < finish)
-        StringListAdd(list, start);
+    if (head < tail)
+        StringListAdd(list, head);
 
     if (line_w > max_w)
         max_w = line_w;

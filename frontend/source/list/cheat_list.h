@@ -17,10 +17,10 @@ typedef struct CheatCode // "无限能量; 82E2,03,1,FF; 81E1,10,1,FF; ..."
 typedef struct CheatValue
 {
     char *label;
+    char *native;
     CheatCode *codes;
     int n_codes;
     int max_times;
-    char *native;
 } CheatValue;
 
 typedef struct CheatEntryData
