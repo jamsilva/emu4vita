@@ -201,9 +201,9 @@ void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
     int rotate = Emu_GetVideoDisplayRotate();
     if (rotate == TYPE_DISPLAY_ROTATE_CW_90 || rotate == TYPE_DISPLAY_ROTATE_CW_270)
     {
-        uint32_t temp_width = base_width;
+        uint32_t tmp_width = base_width;
         base_width = base_height;
-        base_height = temp_width;
+        base_height = tmp_width;
     }
 
     aspect_ratio = (float)base_width / (float)base_height;

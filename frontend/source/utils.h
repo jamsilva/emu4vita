@@ -26,10 +26,6 @@ enum TypeMove
 
 int APP_LOG(const char *text, ...);
 
-int HasEndSlash(const char *path);
-int RemoveEndSlash(char *path);
-int AddEndSlash(char *path);
-
 void ConvertUtcToLocalTime(SceDateTime *time_local, SceDateTime *time_utc);
 void ConvertLocalTimeToUtc(SceDateTime *time_utc, SceDateTime *time_local);
 

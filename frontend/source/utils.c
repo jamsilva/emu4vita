@@ -23,7 +23,7 @@ int APP_LOG(const char *text, ...)
         return 0;
 
     va_list list;
-    char buf[512];
+    char buf[1024];
     SceDateTime time;
     sceRtcGetCurrentClockLocalTime(&time);
     sprintf(buf, "%02d:%02d:%02d.%03d ", time.hour, time.minute, time.second, time.microsecond / 1000);
@@ -41,40 +41,6 @@ int APP_LOG(const char *text, ...)
 
     sceIoWrite(fd, buf, strlen(buf));
     sceIoClose(fd);
-
-    return 0;
-}
-
-int HasEndSlash(const char *path)
-{
-    return path[strlen(path) - 1] == '/';
-}
-
-int RemoveEndSlash(char *path)
-{
-    int len = strlen(path);
-
-    if (path[len - 1] == '/')
-    {
-        path[len - 1] = '\0';
-        return 1;
-    }
-
-    return 0;
-}
-
-int AddEndSlash(char *path)
-{
-    int len = strlen(path);
-    if (len < MAX_PATH_LENGTH - 2)
-    {
-        if (path[len - 1] != '/')
-        {
-            path[len] = '/';
-            path[len + 1] = '\0';
-            return 1;
-        }
-    }
 
     return 0;
 }
@@ -182,70 +148,70 @@ void GetDurationString(char string[16], uint64_t ms)
 
 void RefreshListPosEx(int *top_pos, int *focus_pos, int length, int lines)
 {
-    int temp_top_pos = *top_pos;
-    int temp_focus_pos = *focus_pos;
+    int tmp_top_pos = *top_pos;
+    int tmp_focus_pos = *focus_pos;
     int half_lines = lines / 2;
 
-    if (temp_focus_pos > length - 1)
-        temp_focus_pos = length - 1;
-    if (temp_focus_pos < 0)
-        temp_focus_pos = 0;
+    if (tmp_focus_pos > length - 1)
+        tmp_focus_pos = length - 1;
+    if (tmp_focus_pos < 0)
+        tmp_focus_pos = 0;
 
-    temp_top_pos = temp_focus_pos - half_lines;
+    tmp_top_pos = tmp_focus_pos - half_lines;
 
-    if (temp_top_pos > length - lines)
-        temp_top_pos = length - lines;
-    if (temp_top_pos < 0)
-        temp_top_pos = 0;
+    if (tmp_top_pos > length - lines)
+        tmp_top_pos = length - lines;
+    if (tmp_top_pos < 0)
+        tmp_top_pos = 0;
 
-    *top_pos = temp_top_pos;
-    *focus_pos = temp_focus_pos;
+    *top_pos = tmp_top_pos;
+    *focus_pos = tmp_focus_pos;
 }
 
 void RefreshListPos(int *pos, int length, int lines)
 {
-    int temp_pos = *pos;
+    int tmp_pos = *pos;
 
-    if (temp_pos > length - lines)
-        temp_pos = length - lines;
-    if (temp_pos < 0)
-        temp_pos = 0;
+    if (tmp_pos > length - lines)
+        tmp_pos = length - lines;
+    if (tmp_pos < 0)
+        tmp_pos = 0;
 
-    *pos = temp_pos;
+    *pos = tmp_pos;
 }
 
 void MoveListPosEx(int type, int *top_pos, int *focus_pos, int length, int lines)
 {
-    int temp_top_pos = *top_pos;
-    int temp_focus_pos = *focus_pos;
+    int tmp_top_pos = *top_pos;
+    int tmp_focus_pos = *focus_pos;
     if (type == TYPE_MOVE_UP)
-        temp_focus_pos--;
+        tmp_focus_pos--;
     else if (type == TYPE_MOVE_DOWN)
-        temp_focus_pos++;
+        tmp_focus_pos++;
     if (type == TYPE_MOVE_LEFT)
-        temp_focus_pos -= lines;
+        tmp_focus_pos -= lines;
     else if (type == TYPE_MOVE_RIGHT)
-        temp_focus_pos += lines;
+        tmp_focus_pos += lines;
 
-    RefreshListPosEx(&temp_top_pos, &temp_focus_pos, length, lines);
-    *top_pos = temp_top_pos;
-    *focus_pos = temp_focus_pos;
+    RefreshListPosEx(&tmp_top_pos, &tmp_focus_pos, length, lines);
+    *top_pos = tmp_top_pos;
+    *focus_pos = tmp_focus_pos;
 }
 
 void MoveListPos(int type, int *pos, int length, int lines)
 {
-    int temp_pos = *pos;
+    int tmp_pos = *pos;
     if (type == TYPE_MOVE_UP)
-        temp_pos--;
+        tmp_pos--;
     else if (type == TYPE_MOVE_DOWN)
-        temp_pos++;
+        tmp_pos++;
     if (type == TYPE_MOVE_LEFT)
-        temp_pos -= lines;
+        tmp_pos -= lines;
     else if (type == TYPE_MOVE_RIGHT)
-        temp_pos += lines;
+        tmp_pos += lines;
 
-    RefreshListPos(&temp_pos, length, lines);
-    *pos = temp_pos;
+    RefreshListPos(&tmp_pos, length, lines);
+    *pos = tmp_pos;
 }
 
 void LockHomeKey()
@@ -323,7 +289,7 @@ void UnlockSuspend()
 {
     if (suspend_locked > 0)
         suspend_locked--;
-    else if (suspend_locked < 0)
+    else
         suspend_locked = 0;
 }
 
@@ -339,7 +305,7 @@ void UnlockOledOff()
 {
     if (oled_off_locked > 0)
         oled_off_locked--;
-    else if (oled_off_locked < 0)
+    else
         oled_off_locked = 0;
 }
 
@@ -355,7 +321,7 @@ void UnlockOledDimming()
 {
     if (oled_dimming_locked > 0)
         oled_dimming_locked--;
-    else if (oled_dimming_locked < 0)
+    else
         oled_dimming_locked = 0;
 }
 
@@ -389,10 +355,10 @@ void InitPowerTickThread()
 
 int GetUTF8Count(const char *utf8)
 {
-    if ((utf8[0] & 0xF0) == 0xE0) // 0xF0(11110000) => 0xE0(11100000)
+    if ((utf8[0] & 0xF0) == 0xE0) // (c & 0xF0(11110000)) == 0xE0(11100000)
         return 3;
-    else if ((utf8[0] & 0xE0) == 0xC0) // 0xE0(11100000) => 0xC0(11000000)
+    else if ((utf8[0] & 0xE0) == 0xC0) // (c & 0xE0(11100000)) == 0xC0(11000000)
         return 2;
-    else // 0XXXXXXX or other
+    else // other
         return 1;
 }

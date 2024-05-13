@@ -8,12 +8,45 @@
 #include <psp2/io/dirent.h>
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
-#include <png.h>
 
 #include "file.h"
 #include "utils.h"
 
 #define SCE_ERROR_ERRNO_EEXIST 0x80010011
+
+int HasEndSlash(const char *path)
+{
+    return path[strlen(path) - 1] == '/';
+}
+
+int RemoveEndSlash(char *path)
+{
+    int len = strlen(path);
+
+    if (path[len - 1] == '/')
+    {
+        path[len - 1] = '\0';
+        return 1;
+    }
+
+    return 0;
+}
+
+int AddEndSlash(char *path)
+{
+    int len = strlen(path);
+    if (len < MAX_PATH_LENGTH - 2)
+    {
+        if (path[len - 1] != '/')
+        {
+            path[len] = '/';
+            path[len + 1] = '\0';
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 int ReadFile(const char *file, void *buf, int size)
 {
@@ -89,20 +122,30 @@ int CheckFolderExist(const char *folder)
     return 0;
 }
 
-int CreateFolder(const char *path)
+int CreateFolder(const char *folder)
 {
     int ret = 0;
-    char buf[MAX_PATH_LENGTH];
 
-    if (strlen(path) > MAX_PATH_LENGTH)
+    if (CheckFolderExist(folder))
+        return 0;
+
+    int len = strlen(folder);
+    if (len <= 0)
         return -1;
 
-    strcpy(buf, path);
-    AddEndSlash(buf);
+    char *buf = malloc(len + 2);
+    if (!buf)
+        return -1;
+    strcpy(buf, folder);
+    if (buf[len - 1] != '/')
+    {
+        buf[len] = '/';
+        buf[++len] = '\0';
+    }
 
     char ch;
     int i;
-    for (i = 0; i < MAX_PATH_LENGTH; i++)
+    for (i = 0; i < len; i++)
     {
         if (buf[i] == '/')
         {
@@ -113,12 +156,13 @@ int CreateFolder(const char *path)
         }
     }
 
+    free(buf);
     if (ret == SCE_ERROR_ERRNO_EEXIST)
         ret = 0;
     return ret;
 }
 
-char *GetBaseDirectory(const char *path)
+char *GetParentDir(const char *path)
 {
     int len = strlen(path);
     if (len <= 0)
@@ -127,23 +171,22 @@ char *GetBaseDirectory(const char *path)
     if (path[len - 1] == '/')
         len--;
 
-    int sep_start = 0;
-    int sep_end = len;
+    int sep = -1;
 
     int i;
-    for (i = sep_end - 1; i >= 0; i--)
+    for (i = len - 1; i >= 0; i--)
     {
-        if (path[i] == '/')
+        if (path[i] == '/' || path[i] == ':')
         {
-            sep_end = i;
+            sep = i + 1;
             break;
         }
     }
 
-    if (sep_end == len)
+    if (sep < 0)
         return NULL;
 
-    int new_len = sep_end - sep_start;
+    int new_len = sep;
     if (new_len <= 0)
         return NULL;
 
@@ -151,13 +194,13 @@ char *GetBaseDirectory(const char *path)
     if (!res)
         return NULL;
 
-    strncpy(res, path + sep_start, new_len);
+    strncpy(res, path, new_len);
     res[new_len] = '\0';
 
     return res;
 }
 
-char *GetFilename(const char *path)
+char *GetFileName(const char *path)
 {
     int len = strlen(path);
     if (len <= 0)
@@ -166,23 +209,22 @@ char *GetFilename(const char *path)
     if (path[len - 1] == '/' || path[len - 1] == ':')
         return NULL; // no file
 
-    int sep_start = 0;
-    int sep_end = len;
+    int sep = -1;
 
     int i;
-    for (i = sep_end - 1; i >= 0; i--)
+    for (i = len - 1; i >= 0; i--)
     {
         if (path[i] == '/' || path[i] == ':')
         {
-            sep_start = i + 1;
+            sep = i + 1;
             break;
         }
     }
 
-    if (sep_start == 0)
+    if (sep < 0)
         return NULL;
 
-    int new_len = sep_end - sep_start;
+    int new_len = len - sep;
     if (new_len <= 0)
         return NULL;
 
@@ -190,36 +232,36 @@ char *GetFilename(const char *path)
     if (!res)
         return NULL;
 
-    strncpy(res, path + sep_start, new_len);
+    strncpy(res, path + sep, new_len);
     res[new_len] = '\0';
 
     return res;
 }
 
-char *GetBaseFilename(const char *path)
+char *GetBaseName(const char *path)
 {
     int len = strlen(path);
     if (len <= 0)
         return NULL;
 
-    int sep_start = 0;
-    int sep_end = len;
+    int head = 0;
+    int sep = len;
 
     int i;
-    for (i = sep_end - 1; i >= 0; i--)
+    for (i = len - 1; i >= 0; i--)
     {
         if (path[i] == '/' || path[i] == ':')
         {
-            sep_start = i + 1;
+            head = i + 1;
             break;
         }
-        else if ((path[i] == '.') && (sep_end == len))
+        else if ((path[i] == '.') && (sep == len))
         {
-            sep_end = i;
+            sep = i;
         }
     }
 
-    int new_len = sep_end - sep_start;
+    int new_len = sep - head;
     if (new_len <= 0)
         return NULL;
 
@@ -227,7 +269,7 @@ char *GetBaseFilename(const char *path)
     if (!res)
         return NULL;
 
-    strncpy(res, path + sep_start, new_len);
+    strncpy(res, path + head, new_len);
     res[new_len] = '\0';
 
     return res;

@@ -39,15 +39,6 @@ typedef struct
     char reserved[0x0C];   // 0x34
 } Config;                  // 0x40
 
-void TrimString(char *str);
-
-int StringToDecimal(const char *str);
-int StringToHexdecimal(const char *str);
-int StringToBoolean(const char *str);
-
-int GetConfigLine(const char *buf, int size, char **pline);
-int ReadConfigLine(const char *line, char **pkey, char **pvalue);
-
 int ResetConfig();
 int LoadConfig();
 int SaveConfig();

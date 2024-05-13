@@ -29,10 +29,15 @@ int BootGetMode()
     return boot_mode;
 }
 
+void BootSetMode(int mode)
+{
+    boot_mode = mode;
+}
+
 int BootLoadGame()
 {
     if (!boot_game_path)
-        return -1;
+        goto FAILED;
 
     Browser_ChangeDirByFilePath(boot_game_path);
 
@@ -42,6 +47,11 @@ int BootLoadGame()
     Emu_StartGame(&info);
 
     return 0;
+
+FAILED:
+    if (boot_mode == BOOT_MODE_GAME)
+        boot_mode = BOOT_MODE_ARCH;
+    return -1;
 }
 
 static int BootReadParam(const char *args)

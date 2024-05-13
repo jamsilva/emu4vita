@@ -10,6 +10,10 @@
 #define DIRECTORY_SIZE (4 * 1024)
 #define TRANSFER_SIZE (128 * 1024)
 
+int HasEndSlash(const char *path);
+int RemoveEndSlash(char *path);
+int AddEndSlash(char *path);
+
 int MakeParentDirEx(char *parent, int parent_size, const char *path, int path_len);
 int MakeFileNameEx(char *name, int name_size, const char *path, int path_len);
 int MakeBaseNameEx(char *name, int name_size, const char *path, int path_len);
@@ -27,7 +31,7 @@ int64_t AllocateReadFile(const char *file, void **buffer, size_t *buffersize);
 int CheckFileExist(const char *file);
 int CheckFolderExist(const char *folder);
 
-int CreateFolder(const char *path);
+int CreateFolder(const char *folder);
 
 int GetFileSize(const char *file);
 

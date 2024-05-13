@@ -120,6 +120,19 @@ int MakePreviewPath(char *path, char *ext)
     return 0;
 }
 
+int MakeSplashPath(char *path)
+{
+    char cur_path[MAX_PATH_LENGTH];
+    char parent_dir[MAX_PATH_LENGTH];
+    char base_name[MAX_NAME_LENGTH];
+    MakeCurrentGamePath(cur_path);
+    MakeParentDir(parent_dir, cur_path, MAX_PATH_LENGTH);
+    MakeBaseName(base_name, cur_path, MAX_NAME_LENGTH);
+
+    snprintf(path, MAX_PATH_LENGTH, "%s%s/%s.png", parent_dir, SPLASHS_DIR_NAME, base_name);
+    return 0;
+}
+
 int MakeScreenshotPath(char *path)
 {
     char name[MAX_NAME_LENGTH];
@@ -136,17 +149,5 @@ int MakeScreenshotPath(char *path)
             return 1;
     }
 
-    return 0;
-}
-
-int MakeSplashPath(char *path)
-{
-    char name[MAX_NAME_LENGTH];
-    MakeCurrentGameName(name);
-    char *p = strrchr(name, '.');
-    if (p)
-        *p = '\0';
-
-    snprintf(path, MAX_PATH_LENGTH, "%s/%s.png", (CORE_SPLASHS_DIR), name);
     return 0;
 }

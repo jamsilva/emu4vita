@@ -21,7 +21,8 @@
 #define OVERLAYS_INI_NAME "overlays.ini"
 
 #define OVERLAYS_DIR_NAME "overlays"
-#define PREVIEW_DIR_NAME "images"
+#define PREVIEW_DIR_NAME ".previews"
+#define SPLASHS_DIR_NAME ".splashs"
 
 #define CORE_ASSETS_DIR_NAME "assets"
 #define CORE_SYSTEM_DIR_NAME "system"
@@ -43,7 +44,6 @@
 #define CORE_SCREENSHOTS_DIR APP_DATA_DIR "/screenshots"
 #define CORE_CHEATS_DIR APP_DATA_DIR "/cheats"
 #define CORE_CACHE_DIR APP_DATA_DIR "/cache"
-#define CORE_SPLASHS_DIR APP_DATA_DIR "/splashs"
 
 #define APP_LOG_PATH APP_DATA_DIR "/app_log.txt"
 #define CORE_LOG_PATH APP_DATA_DIR "/core_log.txt"

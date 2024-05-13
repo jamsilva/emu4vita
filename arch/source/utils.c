@@ -221,40 +221,6 @@ void CleanPad()
     memset(&hold2_pad, 0, sizeof(Pad));
 }
 
-int HasEndSlash(const char *path)
-{
-    return path[strlen(path) - 1] == '/';
-}
-
-int RemoveEndSlash(char *path)
-{
-    int len = strlen(path);
-
-    if (path[len - 1] == '/')
-    {
-        path[len - 1] = '\0';
-        return 1;
-    }
-
-    return 0;
-}
-
-int AddEndSlash(char *path)
-{
-    int len = strlen(path);
-    if (len < MAX_PATH_LENGTH - 2)
-    {
-        if (path[len - 1] != '/')
-        {
-            path[len] = '/';
-            path[len + 1] = '\0';
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
 void ConvertUtcToLocalTime(SceDateTime *time_local, SceDateTime *time_utc)
 {
     SceRtcTick tick;

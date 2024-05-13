@@ -190,7 +190,7 @@ int FileListGetDirectoryEntries(LinkedList *list, const char *path, int sort)
 
             if (is_folder)
             {
-                if (strcasecmp(dir.d_name, PREVIEW_DIR_NAME) == 0)
+                if (*dir.d_name == '.')
                     continue;
             }
             else

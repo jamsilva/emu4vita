@@ -9,6 +9,7 @@ enum BootMode
 };
 
 int BootGetMode();
+void BootSetMode(int mode);
 int BootLoadGame();
 int BootCheckParams(int argc, char *const *argv);
 int BootLoadExec(const char *app_path, char *const *argv);

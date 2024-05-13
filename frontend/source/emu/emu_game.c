@@ -392,6 +392,8 @@ int Emu_LoadGame()
         APP_LOG("[GAME] Game load failed!\n");
         // retro_unload_game();
         retro_deinit();
+        if (BootGetMode() == BOOT_MODE_GAME)
+            BootSetMode(BOOT_MODE_ARCH);
 
         GUI_SetControlEnabled(1);
         Splash_SetCtrlEnabled(1);

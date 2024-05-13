@@ -105,7 +105,7 @@ static bool setSystemAvInfo(struct retro_system_av_info *info)
 
     if ((new_sample_rate > 0) && (new_sample_rate != old_sample_rate))
     {
-        APP_LOG("[RETRO] frequency need reset: old %d => new %d\n", old_sample_rate, new_sample_rate);
+        APP_LOG("[RETRO] Audio frequency need reset: old %d => new %d\n", old_sample_rate, new_sample_rate);
         Emu_UpdateAudioSampleRate(new_sample_rate);
     }
 

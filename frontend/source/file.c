@@ -15,7 +15,40 @@
 #include "utils.h"
 
 #define SCE_ERROR_ERRNO_EEXIST 0x80010011
-#define SCE_ERROR_ERRNO_ENODEV 0x80010013
+
+int HasEndSlash(const char *path)
+{
+    return path[strlen(path) - 1] == '/';
+}
+
+int RemoveEndSlash(char *path)
+{
+    int len = strlen(path);
+
+    if (path[len - 1] == '/')
+    {
+        path[len - 1] = '\0';
+        return 1;
+    }
+
+    return 0;
+}
+
+int AddEndSlash(char *path)
+{
+    int len = strlen(path);
+    if (len < MAX_PATH_LENGTH - 2)
+    {
+        if (path[len - 1] != '/')
+        {
+            path[len] = '/';
+            path[len + 1] = '\0';
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 int MakeParentDirEx(char *parent, int parent_size, const char *path, int path_len)
 {
@@ -46,18 +79,19 @@ int MakeParentDirEx(char *parent, int parent_size, const char *path, int path_le
     {
         if (path[i] == '/' || path[i] == ':')
         {
-            sep = i;
+            sep = i + 1;
             break;
         }
     }
-    if (sep == -1)
+    if (sep < 0)
         return -1;
 
-    int new_len = sep + 1;
+    int new_len = sep;
     if (new_len > parent_size - 1)
         new_len = parent_size - 1;
-    if (new_len > 0)
-        strncpy(parent, path, new_len);
+    if (new_len <= 0)
+        return -1;
+    strncpy(parent, path, new_len);
     parent[new_len] = '\0';
 
     return 0;
@@ -82,18 +116,19 @@ int MakeFileNameEx(char *name, int name_size, const char *path, int path_len)
     {
         if (path[i] == '/' || path[i] == ':')
         {
-            sep = i;
+            sep = i + 1;
             break;
         }
     }
-    if (sep == -1)
+    if (sep < 0)
         return -1;
 
-    int new_len = path_len - (sep + 1);
+    int new_len = path_len - sep;
     if (new_len > name_size - 1)
         new_len = name_size - 1;
-    if (new_len > 0)
-        strncpy(name, path + (sep + 1), new_len);
+    if (new_len <= 0)
+        return -1;
+    strncpy(name, path + sep, new_len);
     name[new_len] = '\0';
 
     return 0;
@@ -108,7 +143,7 @@ int MakeBaseNameEx(char *name, int name_size, const char *path, int path_len)
     if (!path || path_len <= 0)
         return -1;
 
-    int head = -1;
+    int head = 0;
     int sep = path_len;
 
     int i;
@@ -116,7 +151,7 @@ int MakeBaseNameEx(char *name, int name_size, const char *path, int path_len)
     {
         if (path[i] == '/' || path[i] == ':')
         {
-            head = i;
+            head = i + 1;
             break;
         }
         else if (path[i] == '.' && sep == path_len)
@@ -125,11 +160,12 @@ int MakeBaseNameEx(char *name, int name_size, const char *path, int path_len)
         }
     }
 
-    int new_len = sep - (head + 1);
+    int new_len = sep - head;
     if (new_len > name_size - 1)
         new_len = name_size - 1;
-    if (new_len > 0)
-        strncpy(name, path + (head + 1), new_len);
+    if (new_len <= 0)
+        return -1;
+    strncpy(name, path + head, new_len);
     name[new_len] = '\0';
 
     return 0;
@@ -307,33 +343,44 @@ int CheckFolderExist(const char *folder)
     return 0;
 }
 
-int CreateFolder(const char *path)
+int CreateFolder(const char *folder)
 {
-    if (CheckFolderExist(path))
+    int ret = 0;
+
+    if (CheckFolderExist(folder))
         return 0;
 
-    int len = strlen(path);
+    int len = strlen(folder);
     if (len <= 0)
         return -1;
 
-    char *buf = malloc(len + 1);
-    strcpy(buf, path);
+    char *buf = malloc(len + 2);
+    if (!buf)
+        return -1;
+    strcpy(buf, folder);
+    if (buf[len - 1] != '/')
+    {
+        buf[len] = '/';
+        buf[++len] = '\0';
+    }
 
     char ch;
     int i;
     for (i = 0; i < len; i++)
     {
-        ch = buf[i];
-        if (ch == '/')
+        if (buf[i] == '/')
         {
+            ch = buf[i];
             buf[i] = '\0';
-            sceIoMkdir(buf, 0777);
+            ret = sceIoMkdir(buf, 0777);
             buf[i] = ch;
         }
     }
 
     free(buf);
-    return sceIoMkdir(path, 0777);
+    if (ret == SCE_ERROR_ERRNO_EEXIST)
+        ret = 0;
+    return ret;
 }
 
 int RemovePath(const char *path)
