@@ -163,24 +163,24 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     "Open dir",
     // LANG_START_GAME
     "Start game",
-    // LANG_OPTION_MENU
-    "Option menu",
+    // LANG_CONTEXT_MENU
+    "Menu",
     // LANG_SETTING_MENU
-    "Setting menu",
+    "Settings",
     // LANG_ABOUT
     "About",
     // LANG_CHANGE_DIR
     "Change dir",
 
-    // LANG_OPTION_MENU_START_GAME
+    // LANG_CONTEXT_MENU_START_GAME
     "Start game",
-    // LANG_OPTION_MENU_DELETE_GAME
+    // LANG_CONTEXT_MENU_DELETE_GAME
     "Delete game",
-    // LANG_OPTION_MENU_DELETE_AUTO_SAVESTATE
+    // LANG_CONTEXT_MENU_DELETE_AUTO_SAVESTATE
     "Delete auto savestate",
-    // LANG_OPTION_MENU_DELETE_AUTO_SAVEFILE
+    // LANG_CONTEXT_MENU_DELETE_AUTO_SAVEFILE
     "Delete auto savefile",
-    // LANG_OPTION_MENU_DELETE_CACHE_FILES
+    // LANG_CONTEXT_MENU_DELETE_CACHE_FILES
     "Delete cache files",
 
     // LANG_MESSAGE_ASK_DELETE_GAME
@@ -229,8 +229,8 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     "Auto",
     // LANG_NONE
     "None",
-    // LANG_RESET_CONFIGS
-    "Reset configs",
+    // LANG_RESET_CONFIG
+    "Reset config",
 
     /**************  Menu main  *****************/
     // LANG_RESUME_GAME
@@ -563,7 +563,7 @@ char *lang_chs[LANGUAGE_CONTAINER_SIZE] = {
     "打开目录",
     // LANG_START_GAME
     "启动游戏",
-    // LANG_OPTION_MENU
+    // LANG_CONTEXT_MENU
     "选项菜单",
     // LANG_SETTING_MENU
     "设置菜单",
@@ -572,15 +572,15 @@ char *lang_chs[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_CHANGE_DIR
     "跳转目录",
 
-    // LANG_OPTION_MENU_START_GAME
+    // LANG_CONTEXT_MENU_START_GAME
     "启动游戏",
-    // LANG_OPTION_MENU_DELETE_GAME
+    // LANG_CONTEXT_MENU_DELETE_GAME
     "删除游戏",
-    // LANG_OPTION_MENU_DELETE_AUTO_SAVESTATE
+    // LANG_CONTEXT_MENU_DELETE_AUTO_SAVESTATE
     "删除自动即时存档",
-    // LANG_OPTION_MENU_DELETE_AUTO_SAVEFILE
+    // LANG_CONTEXT_MENU_DELETE_AUTO_SAVEFILE
     "删除自动模拟存档",
-    // LANG_OPTION_MENU_DELETE_CACHE_FILES
+    // LANG_CONTEXT_MENU_DELETE_CACHE_FILES
     "删除缓存文件",
 
     // LANG_MESSAGE_ASK_DELETE_GAME
@@ -629,7 +629,7 @@ char *lang_chs[LANGUAGE_CONTAINER_SIZE] = {
     "自动",
     // LANG_NONE
     "无",
-    // LANG_RESET_CONFIGS
+    // LANG_RESET_CONFIG
     "恢复默认设置",
 
     /**************  Menu main  *****************/
@@ -963,7 +963,7 @@ char *lang_cht[LANGUAGE_CONTAINER_SIZE] = {
     "打開目錄",
     // LANG_START_GAME
     "啟動遊戲",
-    // LANG_OPTION_MENU
+    // LANG_CONTEXT_MENU
     "選項菜單",
     // LANG_SETTING_MENU
     "設置菜單",
@@ -972,15 +972,15 @@ char *lang_cht[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_CHANGE_DIR
     "跳轉目錄",
 
-    // LANG_OPTION_MENU_START_GAME
+    // LANG_CONTEXT_MENU_START_GAME
     "啟動遊戲",
-    // LANG_OPTION_MENU_DELETE_GAME
+    // LANG_CONTEXT_MENU_DELETE_GAME
     "刪除遊戲",
-    // LANG_OPTION_MENU_DELETE_AUTO_SAVESTATE
+    // LANG_CONTEXT_MENU_DELETE_AUTO_SAVESTATE
     "刪除自動即時存檔",
-    // LANG_OPTION_MENU_DELETE_AUTO_SAVEFILE
+    // LANG_CONTEXT_MENU_DELETE_AUTO_SAVEFILE
     "刪除自動模擬存檔",
-    // LANG_OPTION_MENU_DELETE_CACHE_FILES
+    // LANG_CONTEXT_MENU_DELETE_CACHE_FILES
     "刪除緩存文件",
 
     // LANG_MESSAGE_ASK_DELETE_GAME
@@ -1029,7 +1029,7 @@ char *lang_cht[LANGUAGE_CONTAINER_SIZE] = {
     "自動",
     // LANG_NONE
     "無",
-    // LANG_RESET_CONFIGS
+    // LANG_RESET_CONFIG
     "恢復默認設置",
 
     /**************  Menu main  *****************/

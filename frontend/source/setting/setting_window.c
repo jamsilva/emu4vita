@@ -452,7 +452,7 @@ static int drawTabBar(SettingWindow *st_window, int x, int y, int w, int h)
             if (!SETTING_IS_VISIBLE(menus[i].visibility))
                 continue;
 
-            char *name = GetLangString(&menus[i].name);
+            const char *name = GetLangString(&menus[i].name);
             int ww = MENU_TABVIEW_PADDING_L * 2;
             if (name)
                 ww += GUI_GetTextWidth(name);
@@ -542,14 +542,14 @@ static int drawMenu(SettingWindow *st_window, int x, int y, int w, int h)
 
             text_y = itemview_y + MENU_ITEMVIEW_PADDING_T;
 
-            char *name = GetLangString(&items[i].name);
+            const char *name = GetLangString(&items[i].name);
             if (name)
             {
                 GUI_SetClipping(text_x, text_y, text_max_w, text_h);
                 GUI_DrawText(text_x, text_y, COLOR_WHITE, name);
                 GUI_UnsetClipping();
             }
-            char *name2 = GetLangString(&items[i].option_name);
+            const char *name2 = GetLangString(&items[i].option_name);
             if (name2)
             {
                 GUI_SetClipping(text_x2, text_y, text_max_w, text_h);

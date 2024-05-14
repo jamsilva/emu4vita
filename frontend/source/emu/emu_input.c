@@ -13,6 +13,7 @@
 #include "utils.h"
 #include "config.h"
 #include "app.h"
+#include "boot.h"
 
 typedef struct
 {
@@ -275,6 +276,8 @@ static int onHotKeyEvent(int port, uint32_t buttons)
         if (hotkey_pressed)
         {
             Emu_SetGameEventAction(option->action);
+            if (option->action == EMU_GAME_EVENT_ACTION_EXIT && BootGetMode() == BOOT_MODE_GAME)
+                AppExitToArch();
             if (config_key & GUI_CTRL_BUTTON_HOME)
                 GUI_SetHomeKeyEnabled(0);
             return 1;

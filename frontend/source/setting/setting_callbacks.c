@@ -45,6 +45,8 @@ int Setting_onExitGameItemClick(SettingMenu *menu, SettingMenuItem *menu_item, i
     setting_resume_game_enabled = 0;
     Emu_SetGameEventAction(EMU_GAME_EVENT_ACTION_EXIT);
     Setting_CloseMenu();
+    if (BootGetMode() == BOOT_MODE_GAME)
+        AppExitToArch();
     return 0;
 }
 
@@ -87,7 +89,7 @@ int Setting_onDiskControlItemClick(SettingMenu *menu, SettingMenuItem *menu_item
     }
 
     AlertDialog_SetTitle(dialog, cur_lang[LANG_SWITCH_DISK]);
-    AlertDialog_SetItems(dialog, items, n_items);
+    AlertDialog_SetItems(dialog, (const char *const *)items, n_items);
     AlertDialog_SetPositiveButton(dialog, cur_lang[LANG_CONFIRM], onDiskControlAlertDialogPositiveClick);
     AlertDialog_SetNegativeButton(dialog, cur_lang[LANG_CANCEL], AlertDialog_OnClickDismiss);
     AlertDialog_Show(dialog);

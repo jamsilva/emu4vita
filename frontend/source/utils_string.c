@@ -59,11 +59,11 @@ int StringToBoolean(const char *str)
     return -1;
 }
 
-int StringGetLine(const char *buf, int size, char **line)
+int StringGetLine(const char *buffer, int size, char **line)
 {
     int n = 0;
     int i = 0;
-    uint8_t *p = (uint8_t *)buf;
+    uint8_t *p = (uint8_t *)buffer;
 
     for (i = 0; i < size; i++)
     {
@@ -80,7 +80,7 @@ int StringGetLine(const char *buf, int size, char **line)
         *line = malloc(n + 1);
         if (*line)
         {
-            strncpy(*line, buf, n);
+            strncpy(*line, buffer, n);
             (*line)[n] = '\0';
         }
     }
@@ -227,16 +227,16 @@ int StringReadConfigLine(const char *line, char **section, char **key, char **va
     return 0;
 }
 
-char *StringMakeShortByWidth(const char *string, int limit_w)
+char *StringMakeShortByWidth(const char *str, int limit_w)
 {
-    if (!string)
+    if (!str)
         return NULL;
 
-    int len = strlen(string);
+    int len = strlen(str);
     char *res = (char *)malloc(len + 4);
     if (!res)
         return NULL;
-    strcpy(res, string);
+    strcpy(res, str);
 
     int cut_w = limit_w - GUI_GetTextWidth("...");
     int cut = 0;
@@ -252,7 +252,7 @@ char *StringMakeShortByWidth(const char *string, int limit_w)
         }
 
         count = GetUTF8Count(&res[i]);
-        if (i + count > len)
+        if (i + count > len) // 异常字符停止
         {
             res[i] = '\0';
             break;
@@ -289,7 +289,6 @@ char *StringBreakLineByWidth(const char *str, int limit_w)
     if (!res)
         return NULL;
 
-    char ch;
     char *tmp;
     int w = 0, max_w = 0;
     int i, j, count;
@@ -321,17 +320,16 @@ char *StringBreakLineByWidth(const char *str, int limit_w)
             }
             res = tmp;
         }
-        strncpy(&res[j], &str[i], count);
 
-        ch = res[j + count];
+        strncpy(&res[j], &str[i], count);
         res[j + count] = '\0';
         w = GUI_GetTextWidth(&res[j]);
-        res[j + count] = ch;
 
         if (max_w + w > limit_w)
         {
             res[j++] = '\n'; // 添加换行符并前移一字节
             strncpy(&res[j], &str[i], count);
+            res[j + count] = '\0';
             max_w = w;
         }
         else
@@ -424,7 +422,7 @@ int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, i
             head = cut = sep;
         }
 
-        if (*cur == ' ' || *cur == '\t' || count > 1) // 记录回退位置，空格、制表符或大于1字节的字符
+        if (*cur == ' ' || *cur == '\t' || count > 1) // 记录最新的可回退位置，空格、制表符或大于1字节的字符
         {
             cut = cur + count;
             cut_w = line_w + w;

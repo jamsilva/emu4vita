@@ -308,7 +308,7 @@ static SettingMenuItem graphics_menu_items[] = {
     STRARRAY_OPTION_ITEM(LANG_OVERLAY_SELECT, &overlay_select_option, NULL, Setting_onGraphicsMenuOptionChanged),
     STRARRAY_OPTION_ITEM(LANG_OVERLAY_MODE, &overlay_mode_option, NULL, Setting_onGraphicsMenuOptionChanged),
     STRARRAY_OPTION_ITEM(LANG_SHOW_FPS, &show_fps_option, NULL, Setting_onGraphicsMenuOptionChanged),
-    FUCNTION_ITEM(LANG_RESET_CONFIGS, NULL, Setting_onResetGraphicsConfigItemClick),
+    FUCNTION_ITEM(LANG_RESET_CONFIG, NULL, Setting_onResetGraphicsConfigItemClick),
 };
 
 // 控制 (菜单条目)
@@ -343,7 +343,7 @@ static SettingMenuItem control_menu_items[] = {
     STRARRAY_OPTION_ITEM(LANG_FRONT_TOUCH_TO_BUTTON, &front_touch_pad_option, &setting_visibility_touch_to_button_item, NULL),
     STRARRAY_OPTION_ITEM(LANG_BACK_TOUCH_TO_BUTTON, &back_touch_pad_option, &setting_visibility_touch_to_button_item, NULL),
     INTRANGE_OPTION_ITEM(LANG_TURBO_DELAY, &turbo_delay_option, NULL, NULL),
-    FUCNTION_ITEM(LANG_RESET_CONFIGS, NULL, Setting_onResetControlConfigItemClick),
+    FUCNTION_ITEM(LANG_RESET_CONFIG, NULL, Setting_onResetControlConfigItemClick),
 };
 
 // 热键 (菜单条目)
@@ -356,7 +356,7 @@ static SettingMenuItem hotkey_menu_items[] = {
     KEYMAP_OPTION_ITEM(LANG_HOTKEY_CONTROLLER_PORT_UP, &hk_controller_up_option, NULL, NULL),
     KEYMAP_OPTION_ITEM(LANG_HOTKEY_CONTROLLER_PORT_DOWN, &hk_controller_down_option, NULL, NULL),
     KEYMAP_OPTION_ITEM(LANG_HOTKEY_EXIT_GAME, &hk_exit_game_option, NULL, NULL),
-    FUCNTION_ITEM(LANG_RESET_CONFIGS, NULL, Setting_onResetHotkeyConfigItemClick),
+    FUCNTION_ITEM(LANG_RESET_CONFIG, NULL, Setting_onResetHotkeyConfigItemClick),
 };
 
 // 杂项 (菜单条目)
@@ -367,7 +367,7 @@ static SettingMenuItem misc_menu_items[] = {
     INTRANGE_OPTION_ITEM(LANG_REWIND_INTERVAL_TIME, &rewind_interval_time_option, NULL, NULL),
     FUCNTION_ITEM(LANG_SAVE_SCREENSHOT, &setting_game_is_loaded, Setting_onSaveScreenshotItemClick),
     FUCNTION_ITEM(LANG_SAVE_PREVIEW, &setting_game_is_loaded, Setting_onSavePreviewItemClick),
-    FUCNTION_ITEM(LANG_RESET_CONFIGS, NULL, Setting_onResetMiscConfigItemClick),
+    FUCNTION_ITEM(LANG_RESET_CONFIG, NULL, Setting_onResetMiscConfigItemClick),
 };
 
 // 程序 (菜单条目)
@@ -378,7 +378,7 @@ static SettingMenuItem app_menu_items[] = {
     STRARRAY_OPTION_ITEM(LANG_CORE_LOG, &core_log_option, NULL, NULL),
     STRARRAY_OPTION_ITEM(LANG_SHOW_LOG, &show_log_option, NULL, NULL),
     STRARRAY_OPTION_ITEM(LANG_LANGUAGE, &language_option, NULL, Setting_onLanguageOptionChanged),
-    FUCNTION_ITEM(LANG_RESET_CONFIGS, NULL, Setting_onResetAppConfigItemClick),
+    FUCNTION_ITEM(LANG_RESET_CONFIG, NULL, Setting_onResetAppConfigItemClick),
 };
 
 // 菜单列表

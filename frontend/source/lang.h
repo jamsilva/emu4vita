@@ -26,7 +26,7 @@ int GetConfigLangByLangId(int lang_id);
 int GetRetroLangByLangId(int lang_id);
 int SetCurrentLang(int lang_id);
 
-char *GetLangString(LangString *lang_s);
-char **GetStringArrayByLangArray(int *langs, int n_langs);
+const char *GetLangString(LangString *lang_s);
+const char **GetStringArrayByLangArray(const int *langs, int n_langs);
 
 #endif

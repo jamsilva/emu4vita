@@ -234,8 +234,6 @@ int Emu_EventGame()
     case EMU_GAME_EVENT_ACTION_EXIT:
     {
         Emu_ExitGame();
-        if (BootGetMode() == BOOT_MODE_GAME)
-            AppExitToArch();
     }
     break;
     case EMU_GAME_EVENT_ACTION_SPEED_UP:
@@ -353,6 +351,15 @@ static int loadGameFromMemory(const char *path)
     return 0;
 }
 
+static int onAlertDialogLoadGameFailed(AlertDialog *dialog, int which)
+{
+    AlertDialog_Dismiss(dialog);
+    if (BootGetMode() == BOOT_MODE_GAME)
+        AppExitToArch();
+
+    return 0;
+}
+
 int Emu_LoadGame()
 {
     int ret = 0;
@@ -392,14 +399,17 @@ int Emu_LoadGame()
         APP_LOG("[GAME] Game load failed!\n");
         // retro_unload_game();
         retro_deinit();
-        if (BootGetMode() == BOOT_MODE_GAME)
-            BootSetMode(BOOT_MODE_ARCH);
 
         GUI_SetControlEnabled(1);
         Splash_SetCtrlEnabled(1);
-        if (!app_config.show_log)
+        if (!app_config.show_log && BootGetMode() != BOOT_MODE_GAME)
             GUI_FinishActivity(&splash_activity);
-        AlertDialog_ShowSimpleDialog(cur_lang[LANG_TIP], cur_lang[LANG_MESSAGE_START_GAME_FAILED]);
+
+        AlertDialog *dialog = AlertDialog_Create();
+        AlertDialog_SetTitle(dialog, cur_lang[LANG_TIP]);
+        AlertDialog_SetMessage(dialog, cur_lang[LANG_MESSAGE_START_GAME_FAILED]);
+        AlertDialog_SetNegativeButton(dialog, cur_lang[LANG_BACK], onAlertDialogLoadGameFailed);
+        AlertDialog_Show(dialog);
         return -1;
     }
 

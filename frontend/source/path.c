@@ -9,7 +9,7 @@
 
 int CurrentPathIsGame()
 {
-    if (Emu_IsGameLoaded())
+    if (Emu_IsGameLoaded() || Emu_IsGameLoading())
         return 1;
 
     return Browser_CurrentPathIsGame();
@@ -17,7 +17,7 @@ int CurrentPathIsGame()
 
 int MakeCurrentGameName(char *name)
 {
-    if (Emu_IsGameLoaded())
+    if (Emu_IsGameLoaded() || Emu_IsGameLoading())
         return Emu_MakeCurrentGameName(name);
 
     return Browser_MakeCurrentFileName(name);
@@ -25,7 +25,7 @@ int MakeCurrentGameName(char *name)
 
 int MakeCurrentGamePath(char *path)
 {
-    if (Emu_IsGameLoaded())
+    if (Emu_IsGameLoaded() || Emu_IsGameLoading())
         return Emu_MakeCurrentGamePath(path);
 
     return Browser_MakeCurrentFilePath(path);

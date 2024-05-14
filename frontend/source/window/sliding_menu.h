@@ -30,7 +30,7 @@ int SlidingMenu_SetAutoFree(SlidingMenu *slidingMenu, int auto_free);
 int SlidingMenu_SetData(SlidingMenu *slidingMenu, void *data);
 int SlidingMenu_SetMode(SlidingMenu *slidingMenu, SlidingMenuModeType mode);
 int SlidingMenu_SetChoiceType(SlidingMenu *slidingMenu, SlidingMenuChoiceType type);
-int SlidingMenu_SetItems(SlidingMenu *slidingMenu, char *const *items, int n_items);
+int SlidingMenu_SetItems(SlidingMenu *slidingMenu, const char *const *items, int n_items);
 int SlidingMenu_SetOnItemClickListener(SlidingMenu *slidingMenu, int (*onItemClickListener)(SlidingMenu *slidingMenu, int which));
 int SlidingMenu_SetOnSelectChangedListener(SlidingMenu *slidingMenu, int (*onSelectChangedListener)(SlidingMenu *slidingMenu));
 int SlidingMenu_SetOnCloseListener(SlidingMenu *slidingMenu, int (*onCloseListener)(SlidingMenu *slidingMenu));
@@ -40,6 +40,7 @@ int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos);
 
 void *SlidingMenu_GetData(SlidingMenu *slidingMenu);
 int SlidingMenu_GetItemsLength(SlidingMenu *slidingMenu);
+int SlidingMenu_GetItems(SlidingMenu *slidingMenu, const char *const **items, int *n_items);
 int SlidingMenu_IsItemSeclected(SlidingMenu *slidingMenu, int id);
 
 #endif

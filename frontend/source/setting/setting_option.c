@@ -52,6 +52,8 @@ int Setting_onStrArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     if (!menu_item)
         return -1;
 
+    int ret = 0;
+
     StrArrayOption *option = (StrArrayOption *)menu_item->option_data;
     if (!option || !option->names)
         return -1;
@@ -64,12 +66,9 @@ int Setting_onStrArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     data->id = id;
 
     int n_names = option->n_names;
-    char **names = calloc(n_names, sizeof(char *));
+    const char **names = calloc(n_names, sizeof(char *));
     if (!names)
-    {
-        free(data);
-        return -1;
-    }
+        goto FAILED;
 
     int focus_pos = option->value ? *option->value : 0;
 
@@ -79,24 +78,29 @@ int Setting_onStrArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
 
     SlidingMenu *slidingMenu = SlidingMenu_Create();
     if (!slidingMenu)
-    {
-        free(data);
-        free(names);
-        return -1;
-    }
+        goto FAILED;
 
     SlidingMenu_SetData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
     SlidingMenu_SetFreeDataCallback(slidingMenu, free);
-    SlidingMenu_SetItems(slidingMenu, names, option->n_names);
+    SlidingMenu_SetItems(slidingMenu, (const char *const *)names, option->n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onStrArrayOptionSlidingMenuItemClick);
     SlidingMenu_SetFocusPos(slidingMenu, focus_pos);
     SlidingMenu_SetItemSeclected(slidingMenu, focus_pos, 1);
     SlidingMenu_Show(slidingMenu);
-    free(names);
 
-    return 0;
+END:
+    if (names)
+        free(names);
+
+    return ret;
+
+FAILED:
+    if (data)
+        free(data);
+    ret = -1;
+    goto END;
 }
 
 int Setting_onStrArrayOptionItemUpdate(SettingMenu *menu, SettingMenuItem *menu_item, int id)
@@ -188,6 +192,8 @@ int Setting_onIntArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     if (!menu_item)
         return -1;
 
+    int ret = 0;
+
     IntArrayOption *option = (IntArrayOption *)menu_item->option_data;
     if (!option || !option->values || !option->format)
         return -1;
@@ -202,10 +208,7 @@ int Setting_onIntArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     int n_names = option->n_values;
     char **names = calloc(n_names, sizeof(char *));
     if (!names)
-    {
-        free(data);
-        return -1;
-    }
+        goto FAILED;
 
     int focus_pos = 0;
 
@@ -222,30 +225,35 @@ int Setting_onIntArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
 
     SlidingMenu *slidingMenu = SlidingMenu_Create();
     if (!slidingMenu)
-    {
-        free(data);
-        free(names);
-        return -1;
-    }
-
+        goto FAILED;
     SlidingMenu_SetData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
     SlidingMenu_SetFreeDataCallback(slidingMenu, free);
-    SlidingMenu_SetItems(slidingMenu, names, n_names);
+    SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onIntArrayOptionSlidingMenuItemClick);
     SlidingMenu_SetFocusPos(slidingMenu, focus_pos);
     SlidingMenu_SetItemSeclected(slidingMenu, focus_pos, 1);
     SlidingMenu_Show(slidingMenu);
 
-    for (i = 0; i < n_names; i++)
+END:
+    if (names)
     {
-        if (names[i])
-            free(names[i]);
+        for (i = 0; i < n_names; i++)
+        {
+            if (names[i])
+                free(names[i]);
+        }
+        free(names);
     }
-    free(names);
 
-    return 0;
+    return ret;
+
+FAILED:
+    if (data)
+        free(data);
+    ret = -1;
+    goto END;
 }
 
 int Setting_onIntArrayOptionItemUpdate(SettingMenu *menu, SettingMenuItem *menu_item, int id)
@@ -328,6 +336,8 @@ int Setting_onIntRangeOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     if (!menu_item)
         return -1;
 
+    int ret = 0;
+
     IntRangeOption *option = (IntRangeOption *)menu_item->option_data;
     if (!option || !option->format)
         return -1;
@@ -345,10 +355,7 @@ int Setting_onIntRangeOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
 
     char **names = calloc(n_names, sizeof(char *));
     if (!names)
-    {
-        free(data);
-        return -1;
-    }
+        goto FAILED;
 
     int focus_pos = 0;
 
@@ -368,30 +375,35 @@ int Setting_onIntRangeOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
 
     SlidingMenu *slidingMenu = SlidingMenu_Create();
     if (!slidingMenu)
-    {
-        free(data);
-        free(names);
-        return -1;
-    }
-
+        goto FAILED;
     SlidingMenu_SetData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
     SlidingMenu_SetFreeDataCallback(slidingMenu, free);
-    SlidingMenu_SetItems(slidingMenu, names, n_names);
+    SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onIntRangeOptionSlidingMenuItemClick);
     SlidingMenu_SetFocusPos(slidingMenu, focus_pos);
     SlidingMenu_SetItemSeclected(slidingMenu, focus_pos, 1);
     SlidingMenu_Show(slidingMenu);
 
-    for (i = 0; i < n_names; i++)
+END:
+    if (names)
     {
-        if (names[i])
-            free(names[i]);
+        for (i = 0; i < n_names; i++)
+        {
+            if (names[i])
+                free(names[i]);
+        }
+        free(names);
     }
-    free(names);
 
-    return 0;
+    return ret;
+
+FAILED:
+    if (data)
+        free(data);
+    ret = -1;
+    goto END;
 }
 
 int Setting_onIntRangeOptionItemUpdate(SettingMenu *menu, SettingMenuItem *menu_item, int id)
@@ -485,6 +497,8 @@ int Setting_OnKeyMapOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_ite
     if (!menu_item)
         return -1;
 
+    int ret = 0;
+
     KeyMapOption *option = (KeyMapOption *)menu_item->option_data;
     if (!option)
         return -1;
@@ -497,12 +511,9 @@ int Setting_OnKeyMapOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_ite
     data->id = id;
 
     int n_names = option->n_entries;
-    char **names = calloc(n_names, sizeof(char *));
+    const char **names = calloc(n_names, sizeof(char *));
     if (!names)
-    {
-        free(data);
-        return -1;
-    }
+        goto FAILED;
 
     int i;
     for (i = 0; i < n_names; i++)
@@ -510,16 +521,12 @@ int Setting_OnKeyMapOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_ite
 
     SlidingMenu *slidingMenu = SlidingMenu_Create();
     if (!slidingMenu)
-    {
-        free(data);
-        free(names);
-        return -1;
-    }
+        goto FAILED;
 
     SlidingMenu_SetData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
     SlidingMenu_SetFreeDataCallback(slidingMenu, free);
-    SlidingMenu_SetItems(slidingMenu, names, n_names);
+    SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_MULTIPLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onKeyMapOptionSlidingMenuItemClick);
     SlidingMenu_SetOnSelectChangedListener(slidingMenu, onKeyMapOptionSlidingMenuSelectChanged);
@@ -534,9 +541,18 @@ int Setting_OnKeyMapOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_ite
     }
 
     SlidingMenu_Show(slidingMenu);
-    free(names);
 
-    return 0;
+END:
+    if (names)
+        free(names);
+
+    return ret;
+
+FAILED:
+    if (data)
+        free(data);
+    ret = -1;
+    goto END;
 }
 
 int Setting_onKeyMapOptionItemUpdate(SettingMenu *menu, SettingMenuItem *menu_item, int id)

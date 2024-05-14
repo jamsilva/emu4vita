@@ -784,7 +784,7 @@ int AlertDialog_SetMessage(AlertDialog *dialog, const char *message)
     return 0;
 }
 
-int AlertDialog_SetItems(AlertDialog *dialog, char *const *items, int n_items)
+int AlertDialog_SetItems(AlertDialog *dialog, const char *const *items, int n_items)
 {
     if (!dialog)
         return -1;

@@ -11,12 +11,13 @@
 #include "utils.h"
 #include "file.h"
 #include "config.h"
+#include "app.h"
 
-#define BOOT_KEY_BOOT_MODE "boot_mode"
-#define BOOT_KEY_GAME_PATH "game_path"
-#define BOOT_KEY_PRIVATE_ASSETS_DIR "private_assets_dir"
-#define BOOT_KEY_PUBLIC_ASSETS_DIR "public_assets_dir"
-#define BOOT_KEY_RESTORE_APP_PATH "restore_app_path"
+#define KEY_BOOT_MODE "boot_mode"
+#define KEY_BOOT_GAME_PATH "game_path"
+#define KEY_BOOT_PRIVATE_ASSETS_DIR "private_assets_dir"
+#define KEY_BOOT_PUBLIC_ASSETS_DIR "public_assets_dir"
+#define KEY_BOOT_RESTORE_APP_PATH "restore_app_path"
 
 static int boot_mode = 0;
 static char *boot_game_path = NULL;
@@ -37,9 +38,10 @@ void BootSetMode(int mode)
 int BootLoadGame()
 {
     if (!boot_game_path)
-        goto FAILED;
-
-    Browser_ChangeDirByFilePath(boot_game_path);
+    {
+        AppExitToArch();
+        return -1;
+    }
 
     EmuGameInfo info;
     strcpy(info.path, boot_game_path);
@@ -47,11 +49,6 @@ int BootLoadGame()
     Emu_StartGame(&info);
 
     return 0;
-
-FAILED:
-    if (boot_mode == BOOT_MODE_GAME)
-        boot_mode = BOOT_MODE_ARCH;
-    return -1;
 }
 
 static int BootReadParam(const char *args)
@@ -62,26 +59,26 @@ static int BootReadParam(const char *args)
     if (!StringReadConfigLine(args, NULL, &key, &value))
         return -1;
 
-    if (strcasecmp(key, BOOT_KEY_BOOT_MODE) == 0)
+    if (strcasecmp(key, KEY_BOOT_MODE) == 0)
     {
         boot_mode = StringToDecimal(value);
     }
-    else if (strcasecmp(key, BOOT_KEY_GAME_PATH) == 0)
+    else if (strcasecmp(key, KEY_BOOT_GAME_PATH) == 0)
     {
         boot_game_path = value;
         value = NULL;
     }
-    else if (strcasecmp(key, BOOT_KEY_PRIVATE_ASSETS_DIR) == 0)
+    else if (strcasecmp(key, KEY_BOOT_PRIVATE_ASSETS_DIR) == 0)
     {
         private_assets_dir = value;
         value = NULL;
     }
-    else if (strcasecmp(key, BOOT_KEY_PUBLIC_ASSETS_DIR) == 0)
+    else if (strcasecmp(key, KEY_BOOT_PUBLIC_ASSETS_DIR) == 0)
     {
         public_assets_dir = value;
         value = NULL;
     }
-    else if (strcasecmp(key, BOOT_KEY_RESTORE_APP_PATH) == 0)
+    else if (strcasecmp(key, KEY_BOOT_RESTORE_APP_PATH) == 0)
     {
         restore_app_path = value;
         value = NULL;
@@ -148,16 +145,16 @@ int BootLoadExecForGame(const char *app_path, const char *game_path, const char 
         return -1;
 
     char boot_mode_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%d\"", BOOT_KEY_BOOT_MODE, BOOT_MODE_GAME);
+    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%d\"", KEY_BOOT_MODE, BOOT_MODE_GAME);
 
     char game_path_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(game_path_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", BOOT_KEY_GAME_PATH, game_path);
+    snprintf(game_path_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", KEY_BOOT_GAME_PATH, game_path);
 
     char private_assets_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(private_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", BOOT_KEY_PRIVATE_ASSETS_DIR, assets_dir);
+    snprintf(private_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", KEY_BOOT_PRIVATE_ASSETS_DIR, assets_dir);
 
     char public_assets_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(public_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", BOOT_KEY_PUBLIC_ASSETS_DIR, APP_ASSETS_DIR);
+    snprintf(public_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", KEY_BOOT_PUBLIC_ASSETS_DIR, APP_ASSETS_DIR);
 
     char *argv[] = {
         boot_mode_param,
@@ -177,13 +174,13 @@ int BootLoadExecForCore(const char *app_path, const char *assets_dir)
         return -1;
 
     char boot_mode_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%d\"", BOOT_KEY_BOOT_MODE, BOOT_MODE_ARCH);
+    snprintf(boot_mode_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%d\"", KEY_BOOT_MODE, BOOT_MODE_ARCH);
 
     char private_assets_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(private_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", BOOT_KEY_PRIVATE_ASSETS_DIR, assets_dir);
+    snprintf(private_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", KEY_BOOT_PRIVATE_ASSETS_DIR, assets_dir);
 
     char public_assets_param[MAX_CONFIG_LINE_LENGTH];
-    snprintf(public_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", BOOT_KEY_PUBLIC_ASSETS_DIR, APP_ASSETS_DIR);
+    snprintf(public_assets_param, MAX_CONFIG_LINE_LENGTH, "%s=\"%s\"", KEY_BOOT_PUBLIC_ASSETS_DIR, APP_ASSETS_DIR);
 
     char *argv[] = {
         boot_mode_param,

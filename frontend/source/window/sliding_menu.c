@@ -585,7 +585,7 @@ int SlidingMenu_SetChoiceType(SlidingMenu *slidingMenu, SlidingMenuChoiceType ty
     return 0;
 }
 
-int SlidingMenu_SetItems(SlidingMenu *slidingMenu, char *const *items, int n_items)
+int SlidingMenu_SetItems(SlidingMenu *slidingMenu, const char *const *items, int n_items)
 {
     if (!slidingMenu)
         return -1;
@@ -771,13 +771,13 @@ int SlidingMenu_GetItemsLength(SlidingMenu *slidingMenu)
     return slidingMenu->n_items;
 }
 
-int SlidingMenu_GetItems(SlidingMenu *slidingMenu, char *const **items, int *length)
+int SlidingMenu_GetItems(SlidingMenu *slidingMenu, const char *const **items, int *n_items)
 {
     if (!slidingMenu || !items)
         return -1;
 
-    *items = slidingMenu->items;
-    *length = slidingMenu->n_items;
+    *items = (const char *const *)slidingMenu->items;
+    *n_items = slidingMenu->n_items;
 
     return 0;
 }

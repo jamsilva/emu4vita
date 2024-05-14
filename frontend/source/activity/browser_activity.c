@@ -24,7 +24,7 @@ static int onCtrlActivity(GUI_Activity *activity);
 static GUI_ButtonInstruction button_instructions[] = {
     {LANG_LOCAL_BUTTON_CANCEL, LANG_PARENT_DIR, 1},
     {LANG_LOCAL_BUTTON_ENTER, LANG_OPEN_DIR, 1},
-    {LANG_LOCAL_BUTTON_Y, LANG_OPTION_MENU, 1},
+    {LANG_LOCAL_BUTTON_Y, LANG_CONTEXT_MENU, 1},
     {LANG_LOCAL_BUTTON_HOME, LANG_SETTING_MENU, 1},
     {LANG_LOCAL_BUTTON_SELECT, LANG_ABOUT, 1},
     {LANG_LOCAL_BUTTON_START, LANG_CHANGE_DIR, 1},
@@ -57,11 +57,11 @@ enum OptionItemIndex
 };
 
 static int option_items[] = {
-    LANG_OPTION_MENU_START_GAME,
-    LANG_OPTION_MENU_DELETE_GAME,
-    LANG_OPTION_MENU_DELETE_AUTO_SAVESTATE,
-    LANG_OPTION_MENU_DELETE_AUTO_SAVEFILE,
-    LANG_OPTION_MENU_DELETE_CACHE_FILES,
+    LANG_CONTEXT_MENU_START_GAME,
+    LANG_CONTEXT_MENU_DELETE_GAME,
+    LANG_CONTEXT_MENU_DELETE_AUTO_SAVESTATE,
+    LANG_CONTEXT_MENU_DELETE_AUTO_SAVEFILE,
+    LANG_CONTEXT_MENU_DELETE_CACHE_FILES,
 };
 #define N_OPTION_ITEMS (sizeof(option_items) / sizeof(int))
 
@@ -420,6 +420,9 @@ static int incrementDirLevels(int pos)
 
 static int decrementDirLevels()
 {
+    if (!file_list)
+        return -1;
+
     FileListData *ls_data = (FileListData *)LinkedListGetListData(file_list);
     RemoveEndSlash(ls_data->path);
 
@@ -466,9 +469,12 @@ static int getPosByName(const char *name)
 
 static int refreshFileList(int pos, int update_views)
 {
+    if (!file_list)
+        return -1;
+
     int ret = 0, res = 0;
-    FileListData *ls_data = (FileListData *)LinkedListGetListData(file_list);
     int focus_pos = pos;
+    FileListData *ls_data = (FileListData *)LinkedListGetListData(file_list);
 
     do
     {
@@ -497,6 +503,9 @@ static int refreshFileList(int pos, int update_views)
 
 static int changeToDir(char *lastdir)
 {
+    if (!file_list)
+        return -1;
+
     if (!CheckFolderExist(lastdir))
         return -1;
 
@@ -749,12 +758,13 @@ static void openOptionMenu()
     AlertDialog *dialog = AlertDialog_Create();
     AlertDialog_SetTitle(dialog, cur_lang[LANG_MENU]);
     int n_items = N_OPTION_ITEMS;
-    char **items = GetStringArrayByLangArray(option_items, n_items);
-    AlertDialog_SetItems(dialog, items, n_items);
-    free(items);
+    const char **items = GetStringArrayByLangArray(option_items, n_items);
+    AlertDialog_SetItems(dialog, (const char *const *)items, n_items);
     AlertDialog_SetPositiveButton(dialog, cur_lang[LANG_CONFIRM], onOptionMenuAlertDialogPositiveClick);
     AlertDialog_SetNegativeButton(dialog, cur_lang[LANG_CANCEL], AlertDialog_OnClickDismiss);
     AlertDialog_Show(dialog);
+    if (items)
+        free(items);
 }
 
 static void onFileListViewItemClick(ListView *listView, void *itemView, int id)

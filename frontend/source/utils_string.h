@@ -12,11 +12,11 @@ int StringToDecimal(const char *str);
 int StringToHexdecimal(const char *str);
 int StringToBoolean(const char *str);
 
-int StringGetLine(const char *buf, int size, char **line);
+int StringGetLine(const char *buffer, int size, char **line);
 int StringReadConfigLine(const char *line, char **section, char **key, char **value);
 
-char *StringMakeShortByWidth(const char *string, int limit_w);
-char *StringBreakLineByWidth(const char *string, int limit_w);
+char *StringMakeShortByWidth(const char *str, int limit_w);
+char *StringBreakLineByWidth(const char *str, int limit_w);
 
 int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, int limit_width);
 int StringToListByWidth(LinkedList *list, const char *str, int limit_width);

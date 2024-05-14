@@ -18,7 +18,7 @@ int AlertDialog_SetAutoFree(AlertDialog *dialog, int auto_free);
 int AlertDialog_SetData(AlertDialog *dialog, void *data);
 int AlertDialog_SetTitle(AlertDialog *dialog, const char *title);
 int AlertDialog_SetMessage(AlertDialog *dialog, const char *message); // 暂时不支持同时显示message和items，设置时会清除另外一个
-int AlertDialog_SetItems(AlertDialog *dialog, char *const *items, int n_items);
+int AlertDialog_SetItems(AlertDialog *dialog, const char *const *items, int n_items);
 int AlertDialog_SetPositiveButton(AlertDialog *dialog, const char *name, int (*onClickListener)(AlertDialog *dialog, int which));
 int AlertDialog_SetNegativeButton(AlertDialog *dialog, const char *name, int (*onClickListener)(AlertDialog *dialog, int which));
 int AlertDialog_SetNeutralButton(AlertDialog *dialog, const char *name, int (*onClickListener)(AlertDialog *dialog, int which));

@@ -254,7 +254,7 @@ int Setting_SetCoreMenu(LinkedList *list)
     }
 
     // The last one is reset config
-    items[n_items - 1].name.lang = LANG_RESET_CONFIGS;
+    items[n_items - 1].name.lang = LANG_RESET_CONFIG;
     items[n_items - 1].onItemClick = Setting_onResetCoreConfigItemClick;
     items[n_items - 1].visibility = NULL;
 
@@ -344,7 +344,7 @@ int Setting_SetCheatMenu(LinkedList *list)
     }
 
     // The last one is reset config
-    items[n_items - 1].name.lang = LANG_RESET_CONFIGS;
+    items[n_items - 1].name.lang = LANG_RESET_CONFIG;
     items[n_items - 1].onItemClick = Setting_onResetCheatConfigItemClick;
     items[n_items - 1].visibility = NULL;
 

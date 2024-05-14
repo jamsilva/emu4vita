@@ -200,12 +200,13 @@ int AppInit(int argc, char *const argv[])
     sceShellUtilLock(SCE_SHELL_UTIL_LOCK_TYPE_USB_CONNECTION | SCE_SHELL_UTIL_LOCK_TYPE_PS_BTN_2);
 
     // GUI_WaitInitEnd();
-    GUI_StartActivity(&browser_activity);
 
     APP_LOG("[APP] App init OK!\n");
 
     if (BootGetMode() == BOOT_MODE_GAME)
         BootLoadGame();
+    else
+        GUI_StartActivity(&browser_activity);
 
 END:
     AppStart();

@@ -224,12 +224,12 @@ END:
     return ret;
 }
 
-char *GetLangString(LangString *lang_s)
+const char *GetLangString(LangString *lang_s)
 {
     if (!lang_s)
         return NULL;
 
-    char *res = NULL;
+    const char *res = NULL;
     // 如果有lang，返回lang
     if (lang_s->lang != LANG_NULL && lang_s->lang < LANGUAGE_CONTAINER_SIZE)
         res = cur_lang[lang_s->lang];
@@ -240,19 +240,20 @@ char *GetLangString(LangString *lang_s)
     return res;
 }
 
-char **GetStringArrayByLangArray(int *langs, int n_langs)
+const char **GetStringArrayByLangArray(const int *langs, int n_langs)
 {
     if (!langs || n_langs <= 0)
         return NULL;
 
-    char **strs = calloc(n_langs, sizeof(char *));
+    const char **strs = calloc(n_langs, sizeof(char *));
     if (!strs)
         return NULL;
 
     int i;
     for (i = 0; i < n_langs; i++)
     {
-        strs[i] = cur_lang[langs[i]];
+        if (langs[i] != LANG_NULL && langs[i] < LANGUAGE_CONTAINER_SIZE)
+            strs[i] = cur_lang[langs[i]];
     }
 
     return strs;
