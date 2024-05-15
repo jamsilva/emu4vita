@@ -6,7 +6,7 @@
 #include <psp2/io/fcntl.h>
 #include <miniz/zip.h>
 
-#include "emu/emu_archive.h"
+#include "archive_drivers.h"
 #include "config.h"
 #include "file.h"
 #include "utils.h"
