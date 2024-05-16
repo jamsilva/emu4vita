@@ -1,4 +1,5 @@
 .vscode
-imports/include/*.h
-imports/lib/*.a
+imports/include/**
+imports/lib/**
+!imports/include/shader
 !imports/lib/libvitashaders.a
