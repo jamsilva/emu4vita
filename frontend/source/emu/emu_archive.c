@@ -6,8 +6,8 @@
 #include <psp2/kernel/processmgr.h>
 #include <psp2/io/fcntl.h>
 
-#include "archive/archive_zip.h"
 #include "emu/emu.h"
+#include "emu_archive.h"
 #include "file.h"
 #include "config.h"
 #include "utils.h"
@@ -26,37 +26,12 @@ typedef struct
 
 static ArchiveEntry archive_cache_entries[MAX_CACHE_SIZE];
 
-static ArchiveRomDriver *archiver_rom_drivers[] = {
-    &archive_zip_driver,
-};
-#define N_ARCHIVER_ROM_DRIVERS (sizeof(archiver_rom_drivers) / sizeof(ArchiveRomDriver *))
-
 static void makeCacheRomName(const char *archive_path, const char *entry_name, char *rom_name, size_t rom_name_size)
 {
     MakeBaseName(rom_name, archive_path, rom_name_size);
     const char *ext = strrchr(entry_name, '.');
     if (ext)
         strcat(rom_name, ext);
-}
-
-ArchiveRomDriver *Archive_GetDriver(const char *ext)
-{
-    ArchiveRomDriver *driver = NULL;
-
-    if (!ext)
-        return NULL;
-
-    int index;
-    for (index = 0; index < N_ARCHIVER_ROM_DRIVERS; index++)
-    {
-        if (strcasecmp(ext, archiver_rom_drivers[index]->extension) == 0)
-            break;
-    }
-
-    if (index < N_ARCHIVER_ROM_DRIVERS)
-        driver = archiver_rom_drivers[index];
-
-    return driver;
 }
 
 int Archive_CleanCache(int index)

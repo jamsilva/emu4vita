@@ -128,6 +128,7 @@ SRC_C += \
 ifeq ($(WANT_ARCHIVE_ROM), 1)
 	SRC_C += \
 		emu/emu_archive.c \
+		archive/archive_drivers.c \
 		archive/archive_zip.c
 endif
 

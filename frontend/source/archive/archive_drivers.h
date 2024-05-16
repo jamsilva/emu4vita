@@ -10,6 +10,6 @@ typedef struct
     int (*extractRom)(const char *extract_path);
 } ArchiveRomDriver;
 
-extern ArchiveRomDriver archive_zip_driver;
+ArchiveRomDriver *Archive_GetDriver(const char *ext);
 
 #endif

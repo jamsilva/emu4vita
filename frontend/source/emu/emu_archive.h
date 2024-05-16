@@ -5,8 +5,6 @@
 
 #include "archive/archive_drivers.h"
 
-ArchiveRomDriver *Archive_GetDriver(const char *ext);
-
 int Archive_CleanCache(int index);
 int Archive_CleanCacheByPath(const char *path);
 int Archive_CleanAllCaches();
