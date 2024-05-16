@@ -719,23 +719,29 @@ int WritePngFile(const char *path, unsigned char *pixels, int width, int height,
     if (info_ptr == NULL)
     {
         png_destroy_write_struct(&png_ptr, NULL);
+        fclose(png_file);
         return -1;
     }
 
-    png_init_io(png_ptr, png_file);
-    png_set_IHDR(png_ptr, info_ptr, width, height, bit_depth, PNG_COLOR_TYPE_RGB_ALPHA,
-                 PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
-
-    png_write_info(png_ptr, info_ptr);
-    png_set_packing(png_ptr);
-
     png_bytepp row_ptr = (png_bytepp)png_malloc(png_ptr, height * sizeof(png_bytep));
+    if (info_ptr == NULL)
+    {
+        png_destroy_write_struct(&png_ptr, &info_ptr);
+        fclose(png_file);
+        return -1;
+    }
+
     int i;
     for (i = 0; i < height; i++)
     {
         row_ptr[i] = (png_bytep)(pixels + i * width * 4);
     }
 
+    png_init_io(png_ptr, png_file);
+    png_set_packing(png_ptr);
+    png_set_IHDR(png_ptr, info_ptr, width, height, bit_depth, PNG_COLOR_TYPE_RGB_ALPHA,
+                 PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
+    png_write_info(png_ptr, info_ptr);
     png_write_image(png_ptr, row_ptr);
     png_write_end(png_ptr, info_ptr);
     png_free(png_ptr, row_ptr);
