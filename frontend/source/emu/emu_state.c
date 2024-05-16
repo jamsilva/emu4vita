@@ -176,8 +176,8 @@ int Emu_SaveState(int num)
     uint32_t base_width, base_height;
     Emu_GetVideoBaseWH(&base_width, &base_height);
 
-    int rotate = Emu_GetVideoDisplayRotate();
-    if (rotate == TYPE_DISPLAY_ROTATE_CW_90 || rotate == TYPE_DISPLAY_ROTATE_CW_270)
+    int rotate_cw = Emu_GetVideoDisplayRotateCW();
+    if (rotate_cw == TYPE_DISPLAY_ROTATE_CW_90 || rotate_cw == TYPE_DISPLAY_ROTATE_CW_270)
     {
         screenshot_width = base_height;
         screenshot_height = base_width;
@@ -189,7 +189,7 @@ int Emu_SaveState(int num)
     }
 
     screenshot_size = 0;
-    screenshot_buf = Emu_GetVideoScreenshotData(&screenshot_width, &screenshot_height, &screenshot_size, rotate, 0);
+    screenshot_buf = Emu_GetVideoScreenshotData(&screenshot_width, &screenshot_height, &screenshot_size, rotate_cw);
     if (!screenshot_buf)
     {
         APP_LOG("[SAVESTATE] Save state: make screenshot failed!\n");
@@ -200,7 +200,7 @@ int Emu_SaveState(int num)
     preview_height = 0;
     Setting_GetStatePreviewSize(&preview_width, &preview_height);
     preview_size = 0;
-    preview_buf = Emu_GetVideoScreenshotData(&preview_width, &preview_height, &preview_size, rotate, 0);
+    preview_buf = Emu_GetVideoScreenshotData(&preview_width, &preview_height, &preview_size, rotate_cw);
     if (!preview_buf)
     {
         APP_LOG("[SAVESTATE] Save state: make preview failed!\n");

@@ -390,7 +390,7 @@ int Emu_LoadGame()
         LoadCoreConfig(TYPE_CONFIG_GAME);
     }
 
-    core_display_rotate = 0;
+    core_display_rotate_ccw = 0;
     game_event_action = EMU_GAME_EVENT_ACTION_NONE;
     retro_init();
 

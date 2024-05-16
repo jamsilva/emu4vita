@@ -23,7 +23,7 @@ extern struct retro_system_info core_system_info;
 extern struct retro_system_av_info core_system_av_info;
 extern enum retro_pixel_format core_pixel_format;
 extern GUI_PixelFormat core_video_pixel_format;
-extern int core_display_rotate;
+extern int core_display_rotate_ccw;
 extern int core_input_supports_bitmasks;
 
 int Emu_IsValidExtension(const char *ext);

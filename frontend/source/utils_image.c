@@ -30,7 +30,7 @@ unsigned int getPixelIndexCW270(unsigned int x, unsigned int y, unsigned int wid
 
 void convertXRGB8888ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int dst_h, unsigned int dst_pitch,
                                uint32_t *src, unsigned int src_w, unsigned int src_h, unsigned int src_pitch,
-                               int rotate)
+                               int rotate_cw)
 {
     unsigned int max_src_x, max_src_y;
     float scale_x, scale_y;
@@ -38,7 +38,7 @@ void convertXRGB8888ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int d
 
     unsigned int (*getPixelIndex)(unsigned int x, unsigned int y, unsigned int width, unsigned int height, unsigned int pitch);
 
-    switch (rotate)
+    switch (rotate_cw)
     {
     case TYPE_DISPLAY_ROTATE_CW_90:
         getPixelIndex = getPixelIndexCW90;
@@ -135,7 +135,7 @@ void convertXRGB8888ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int d
 
 void convertRGB565ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int dst_h, unsigned int dst_pitch,
                              uint16_t *src, unsigned int src_w, unsigned int src_h, unsigned int src_pitch,
-                             int rotate)
+                             int rotate_cw)
 {
     unsigned int max_src_x, max_src_y;
     float scale_x, scale_y;
@@ -143,7 +143,7 @@ void convertRGB565ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int dst
 
     unsigned int (*getPixelIndex)(unsigned int x, unsigned int y, unsigned int width, unsigned int height, unsigned int pitch);
 
-    switch (rotate)
+    switch (rotate_cw)
     {
     case TYPE_DISPLAY_ROTATE_CW_90:
         getPixelIndex = getPixelIndexCW90;
@@ -240,7 +240,7 @@ void convertRGB565ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int dst
 
 void convertXRGB1555ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int dst_h, unsigned int dst_pitch,
                                uint16_t *src, unsigned int src_w, unsigned int src_h, unsigned int src_pitch,
-                               int rotate)
+                               int rotate_cw)
 {
     unsigned int max_src_x, max_src_y;
     float scale_x, scale_y;
@@ -248,7 +248,7 @@ void convertXRGB1555ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int d
 
     unsigned int (*getPixelIndex)(unsigned int x, unsigned int y, unsigned int width, unsigned int height, unsigned int pitch);
 
-    switch (rotate)
+    switch (rotate_cw)
     {
     case TYPE_DISPLAY_ROTATE_CW_90:
         getPixelIndex = getPixelIndexCW90;
@@ -345,22 +345,22 @@ void convertXRGB1555ToABGR8888(uint32_t *dst, unsigned int dst_w, unsigned int d
 
 void convertImageToABGR8888(void *dst, unsigned int dst_w, unsigned int dst_h, unsigned int dst_pitch,
                             void *src, unsigned int src_w, unsigned int src_h, unsigned int src_pitch,
-                            int src_format, int rotate)
+                            int src_format, int rotate_cw)
 {
     switch (src_format)
     {
     case GUI_PIXEL_FORMAT_X1U5U5U5_1RGB:
         return convertXRGB1555ToABGR8888((uint32_t *)dst, dst_w, dst_h, dst_pitch,
                                          (uint16_t *)src, src_w, src_h, src_pitch,
-                                         rotate);
+                                         rotate_cw);
 
     case GUI_PIXEL_FORMAT_U5U6U5_RGB:
         return convertRGB565ToABGR8888((uint32_t *)dst, dst_w, dst_h, dst_pitch,
                                        (uint16_t *)src, src_w, src_h, src_pitch,
-                                       rotate);
+                                       rotate_cw);
     default:
         return convertXRGB8888ToABGR8888((uint32_t *)dst, dst_w, dst_h, dst_pitch,
                                          (uint32_t *)src, src_w, src_h, src_pitch,
-                                         rotate);
+                                         rotate_cw);
     }
 }
