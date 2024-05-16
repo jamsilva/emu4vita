@@ -385,6 +385,7 @@ bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
 
     case RETRO_ENVIRONMENT_SET_ROTATION:
     {
+        // It’s clockwise rotation // 0 0°CW, 1 90°CW, 2 180°CW, 3 270°CW
         if (data)
             core_display_rotate = *(unsigned *)data;
         APP_LOG("[RETRO] RETRO_ENVIRONMENT_SET_ROTATION: %d\n", core_display_rotate);

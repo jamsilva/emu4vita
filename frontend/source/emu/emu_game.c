@@ -50,6 +50,11 @@ int Emu_IsGameLoading()
     return game_loading;
 }
 
+int Emu_IsGameReloading()
+{
+    return game_reloading;
+}
+
 int Emu_IsGameRunning()
 {
     return game_running;

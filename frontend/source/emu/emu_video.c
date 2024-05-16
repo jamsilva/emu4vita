@@ -11,6 +11,7 @@
 #include "config.h"
 #include "file.h"
 #include "lang.h"
+#include "utils_image.h"
 
 #define MICROS_PER_SECOND 1000000llu
 #define SHOW_PLAYER_DURATION_MICROS (MICROS_PER_SECOND * 2)
@@ -74,23 +75,10 @@ GUI_Texture *Emu_GetNextVideoTexture()
 {
     int next_texture_index = (video_texture_index + 1) % MAX_TEXTURE_BUFS;
     GUI_Texture *next_texture = video_texture_bufs[next_texture_index];
-
-    //if (next_texture)
-    //    printf("GetNextVideoTexture: id=%d, datap=%p\n", next_texture_index, GUI_GetTextureDatap(next_texture));
     return next_texture;
 }
 
-static int converRotateCWToCCW(int rotate_cw)
-{
-    int rotate_ccw = rotate_cw;
-    if (rotate_cw == 1)
-        rotate_ccw = 3;
-    else if (rotate_cw == 3)
-        rotate_ccw = 1;
-    return rotate_ccw;
-}
-
-int Emu_GetVideoDisplayRotate()
+int Emu_GetVideoDisplayRotate() // clockwise
 {
     OverlayEntryData *overlay_data = NULL;
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
@@ -100,11 +88,11 @@ int Emu_GetVideoDisplayRotate()
     }
 
     if (overlay_data && overlay_data->viewport_rotate)
-        return converRotateCWToCCW(*(overlay_data->viewport_rotate));
+        return *(overlay_data->viewport_rotate);
     else if (graphics_config.display_rotate == TYPE_DISPLAY_ROTATE_DEFAULT)
         return core_display_rotate;
     else
-        return converRotateCWToCCW(graphics_config.display_rotate);
+        return graphics_config.display_rotate;
 }
 
 void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
@@ -127,9 +115,9 @@ void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
     {
         int rotate = Emu_GetVideoDisplayRotate();
         if (rotate == TYPE_DISPLAY_ROTATE_CW_90 || rotate == TYPE_DISPLAY_ROTATE_CW_270)
-            aspect_ratio = (float)*(overlay_data->viewport_height) / (float)*(overlay_data->viewport_width);
+            aspect_ratio = (float)*(overlay_data->viewport_height) / *(overlay_data->viewport_width);
         else
-            aspect_ratio = (float)*(overlay_data->viewport_width) / (float)*(overlay_data->viewport_height);
+            aspect_ratio = (float)*(overlay_data->viewport_width) / *(overlay_data->viewport_height);
     }
     else if (graphics_config.aspect_ratio == TYPE_DISPLAY_RATIO_BY_GAME_RESOLUTION)
     {
@@ -143,7 +131,7 @@ void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
     }
     else if (graphics_config.aspect_ratio == TYPE_DISPLAY_RATIO_BY_DEVICE_SCREEN)
     {
-        aspect_ratio = (float)GUI_SCREEN_WIDTH / (float)GUI_SCREEN_HEIGHT;
+        aspect_ratio = (float)GUI_SCREEN_WIDTH / GUI_SCREEN_HEIGHT;
     }
     else if (graphics_config.aspect_ratio == TYPE_DISPLAY_RATIO_8_7)
     {
@@ -163,7 +151,7 @@ void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
     }
 
     if (aspect_ratio == 0)
-        aspect_ratio = (float)base_width / (float)base_height;
+        aspect_ratio = (float)base_width / base_height;
 
     uint32_t new_width = base_width;
     uint32_t new_height = new_width / aspect_ratio;
@@ -206,7 +194,7 @@ void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
         base_height = tmp_width;
     }
 
-    aspect_ratio = (float)base_width / (float)base_height;
+    aspect_ratio = (float)base_width / base_height;
 
     if (graphics_config.display_size == TYPE_DISPLAY_SIZE_2X)
     { // 2倍大小
@@ -250,93 +238,51 @@ void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint64_t *si
     if (!video_okay || !video_texture)
         return NULL;
 
-    GUI_Texture *rendert_tex = NULL;
-    uint32_t *conver_data = NULL;
-    uint32_t conver_width = *width;
-    uint32_t conver_height = *height;
-    float aspect_ratio = (float)*width / (float)*height;
+    uint32_t new_width = *width;
+    uint32_t new_height = *height;
+    float aspect_ratio = (float)*width / *height;
 
     // Fix above
-    if (conver_width > GUI_SCREEN_WIDTH)
+    if (new_width > GUI_SCREEN_WIDTH)
     {
-        conver_width = GUI_SCREEN_WIDTH;
-        conver_height = conver_width / aspect_ratio;
+        new_width = GUI_SCREEN_WIDTH;
+        new_height = new_width / aspect_ratio;
     }
-    if (conver_height > GUI_SCREEN_HEIGHT)
+    if (new_height > GUI_SCREEN_HEIGHT)
     {
-        conver_height = GUI_SCREEN_HEIGHT;
-        conver_width = conver_height * aspect_ratio;
+        new_height = GUI_SCREEN_HEIGHT;
+        new_width = new_height * aspect_ratio;
     }
-    conver_width = (conver_width + 7) & ~7;
-    if (conver_width != *width)
-        conver_height = conver_width / aspect_ratio;
+    new_width = (new_width + 7) & ~7;
+    if (new_width != *width)
+        new_height = new_width / aspect_ratio;
 
-    // Get rotate rad
-    float radian = 270 * 0.0174532925f;
-    float rotate_rad = rotate * radian;
-
-    // Get x y scale
-    float x_scale, y_scale;
-    if (rotate == TYPE_DISPLAY_ROTATE_CW_90 || rotate == TYPE_DISPLAY_ROTATE_CW_270)
+    uint32_t new_size = new_height * new_width * 4;
+    void *new_data = (uint32_t *)malloc(new_size);
+    if (!new_data)
     {
-        x_scale = (float)conver_height / (float)video_width;
-        y_scale = (float)conver_width / (float)video_height;
-    }
-    else
-    {
-        x_scale = (float)conver_width / (float)video_width;
-        y_scale = (float)conver_height / (float)video_height;
+        printf("Emu_GetVideoScreenshotData failed: alloc screenshot data failed!\n");
+        return NULL;
     }
 
-    // Use gpu to conver image
-    rendert_tex = GUI_CreateTextureRendertarget(GUI_SCREEN_WIDTH, GUI_SCREEN_HEIGHT, SCEEENSHOT_PIXEL_FORMAT);
-    if (!rendert_tex)
-    {
-        APP_LOG("[VIDEO] Emu_GetVideoScreenshotData failed: cannot creat the rendertarget texture!\n");
-        goto END;
-    }
+    void *tex_data = GUI_GetTextureDatap(video_texture);
+    int tex_format = GUI_GetTextureFormat(video_texture);
+    uint32_t tex_width = GUI_GetTextureWidth(video_texture);
+    uint32_t tex_height = GUI_GetTextureHeight(video_texture);
+    uint32_t tex_pitch = GUI_GetTextureStride(video_texture) / GUI_PixelFormatToBytespp(tex_format);
 
     GUI_LockDrawMutex();
-    GUI_StartDrawing(rendert_tex);
-    if (video_shader && use_shader)
-        GUI_DrawTextureShaderPartScalRotate(video_texture, video_shader, conver_width / 2, conver_height / 2, 0, 0,
-                                            video_width, video_height, x_scale, y_scale, rotate_rad);
-    else
-        GUI_DrawTexturePartScaleRotate(video_texture, conver_width / 2, conver_height / 2, 0, 0,
-                                       video_width, video_height, x_scale, y_scale, rotate_rad);
-    GUI_EndDrawing();
-    GUI_WaitRenderingDone();
-    // sceDisplayWaitVblankStart();
+    convertImageToABGR8888(new_data, new_width, new_height, new_width,
+                           tex_data, tex_width, tex_height, tex_pitch,
+                           tex_format, rotate);
     GUI_UnlockDrawMutex();
 
-    // Alloc and copy screenshot data
-    uint64_t conver_size = conver_width * conver_height * 4;
-    conver_data = (uint32_t *)malloc(conver_size);
-    if (!conver_data)
-        goto END;
-    uint8_t *conver_datap = (uint8_t *)conver_data;
-    uint32_t conver_stride = conver_width * 4;
-    uint8_t *tex_datap = (uint8_t *)GUI_GetTextureDatap(rendert_tex);
-    uint32_t tex_stride = GUI_GetTextureStride(rendert_tex);
+    *width = new_width;
+    *height = new_height;
+    *size = new_size;
+    // printf("new_width: %d, new_height: %d\n", new_width, new_height);
 
-    int i;
-    for (i = 0; i < conver_height; i++)
-    {
-        memcpy(conver_datap, tex_datap, conver_stride);
-        tex_datap += tex_stride;
-        conver_datap += conver_stride;
-    }
-
-    *width = conver_width;
-    *height = conver_height;
-    *size = conver_size;
-    // printf("conver_width: %d, conver_height: %d\n", conver_width, conver_height);
-
-END:
-    if (rendert_tex)
-        GUI_DestroyTexture(rendert_tex);
-
-    return conver_data;
+    return new_data;
 }
 
 int Emu_SaveVideoScreenshot(char *path)
@@ -470,7 +416,6 @@ static int updateVideoDisplay()
 {
     OverlayEntryData *overlay_data = NULL;
     uint32_t width = 0, height = 0;
-    int rotate = 0;
 
     if (!video_okay)
         return -1;
@@ -490,8 +435,8 @@ static int updateVideoDisplay()
     }
 
     // Rotate
-    rotate = Emu_GetVideoDisplayRotate();
-    float radian = 270 * 0.0174532925f;
+    int rotate = Emu_GetVideoDisplayRotate();
+    float radian = 90 * 0.0174532925f;
     video_rotate_rad = rotate * radian;
 
     // Width & height
@@ -511,13 +456,13 @@ static int updateVideoDisplay()
     // Scale
     if (rotate == TYPE_DISPLAY_ROTATE_CW_90 || rotate == TYPE_DISPLAY_ROTATE_CW_270)
     {
-        video_x_scale = (float)height / (float)video_width;
-        video_y_scale = (float)width / (float)video_height;
+        video_x_scale = (float)height / video_width;
+        video_y_scale = (float)width / video_height;
     }
     else
     {
-        video_x_scale = (float)width / (float)video_width;
-        video_y_scale = (float)height / (float)video_height;
+        video_x_scale = (float)width / video_width;
+        video_y_scale = (float)height / video_height;
     }
 
     // Shader
@@ -648,7 +593,7 @@ void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned heigh
 
     if (!data || pitch <= 0)
         goto NEXT_FRAME;
-    
+
     int next_texture_index = (video_texture_index + 1) % MAX_TEXTURE_BUFS;
     GUI_Texture *next_texture = video_texture_bufs[next_texture_index];
 

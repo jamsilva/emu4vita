@@ -3,7 +3,7 @@
 
 #include "gui/gui.h"
 
-#define STATES_VERSION 1
+#define STATES_VERSION 0x01
 
 typedef struct
 {

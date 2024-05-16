@@ -27,6 +27,9 @@ typedef struct GUI_Rect
 int GUI_InitLib();
 int GUI_DeinitLib();
 
+// Misc
+int GUI_PixelFormatToBytespp(GUI_PixelFormat format);
+
 // Renderer
 void GUI_StartDrawing(GUI_Texture *texture);
 void GUI_EndDrawing();

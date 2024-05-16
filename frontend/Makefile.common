@@ -121,6 +121,7 @@ SRC_C += \
 	path.c \
 	sbrk.c \
 	strnatcmp.c \
+	utils_image.c \
 	utils_string.c \
 	utils.c
 

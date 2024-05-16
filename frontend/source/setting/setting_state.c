@@ -296,8 +296,8 @@ void Setting_DrawState()
             {
                 int tex_width = GUI_GetTextureWidth(state_entries[i].tex);
                 int tex_height = GUI_GetTextureHeight(state_entries[i].tex);
-                float x_scale = (float)preview_w / (float)tex_width;
-                float y_scale = (float)preview_h / (float)tex_height;
+                float x_scale = (float)preview_w / tex_width;
+                float y_scale = (float)preview_h / tex_height;
                 GUI_DrawTextureScale(state_entries[i].tex, preview_x, preview_y, x_scale, y_scale);
             }
 

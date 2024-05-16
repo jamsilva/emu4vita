@@ -126,8 +126,7 @@ static vita2d_texture *_vita2d_create_empty_texture_format_advanced(unsigned int
 			w,
 			h,
 			w,
-			texture_data
-		);
+			texture_data);
 
 		if (err < 0) {
 			vita2d_free_texture(texture);
@@ -162,8 +161,6 @@ static vita2d_texture *_vita2d_create_empty_texture_format_advanced(unsigned int
 			return NULL;
 		}
 
-		SceGxmRenderTarget *tgt = NULL;
-
 		// set up parameters
 		SceGxmRenderTargetParams renderTargetParams;
 		memset(&renderTargetParams, 0, sizeof(SceGxmRenderTargetParams));
@@ -176,15 +173,12 @@ static vita2d_texture *_vita2d_create_empty_texture_format_advanced(unsigned int
 		renderTargetParams.driverMemBlock = -1;
 
 		// create the render target
-		err = sceGxmCreateRenderTarget(&renderTargetParams, &tgt);
-
-		texture->gxm_rtgt = tgt;
+		err = sceGxmCreateRenderTarget(&renderTargetParams, &texture->gxm_rtgt);
 
 		if (err < 0) {
 			vita2d_free_texture(texture);
 			return NULL;
 		}
-
 	}
 
 	return texture;

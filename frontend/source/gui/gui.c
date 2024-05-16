@@ -38,13 +38,13 @@ void GUI_DrawVerticalScrollbar(int track_x, int track_y, int track_height, int m
         GUI_DrawFillRectangle(track_x, track_y, GUI_DEF_SCROLLBAR_SIZE, track_height, GUI_DEF_SCROLLBAR_COLOR_TRACK);
 
     // Draw scroll thumb
-    float size_per_item = (float)track_height / (float)max_len;
-    int thumb_height = (float)draw_len * size_per_item;
+    float size_per_item = (float)track_height / max_len;
+    int thumb_height = draw_len * size_per_item;
     thumb_height = MAX(thumb_height, 1); // Fix
 
     int min_y = track_y;
     int max_y = track_y + track_height - thumb_height;
-    int thumb_y = track_y + (float)scroll_len * size_per_item;
+    int thumb_y = track_y + scroll_len * size_per_item;
     if (thumb_y < min_y)
         thumb_y = min_y;
     else if (thumb_y > max_y)

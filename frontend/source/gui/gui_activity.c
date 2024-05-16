@@ -125,8 +125,8 @@ static void Activity_DrawWallpaper(GUI_Texture *texture)
 {
     if (texture)
     {
-        float x_scale = (float)GUI_SCREEN_WIDTH / (float)GUI_GetTextureWidth(texture);
-        float y_scale = (float)GUI_SCREEN_HEIGHT / (float)GUI_GetTextureHeight(texture);
+        float x_scale = (float)GUI_SCREEN_WIDTH / GUI_GetTextureWidth(texture);
+        float y_scale = (float)GUI_SCREEN_HEIGHT / GUI_GetTextureHeight(texture);
         GUI_DrawTextureScale(texture, 0, 0, x_scale, y_scale);
     }
 }

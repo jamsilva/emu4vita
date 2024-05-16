@@ -31,6 +31,7 @@ int Emu_MakeCurrentGamePath(char *path);
 
 int Emu_IsGameLoaded();
 int Emu_IsGameLoading();
+int Emu_IsGameReloading();
 int Emu_IsGameRunning();
 int Emu_IsGameResetting();
 int Emu_IsGameExiting();

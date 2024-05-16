@@ -95,14 +95,14 @@ struct AlertDialog
 
 static int getGradualSize(int size, int gradual, int max)
 {
-    return (float)size * ((float)gradual / (float)max);
+    return size * ((float)gradual / max);
 }
 
 static uint32_t getGradualColor(uint32_t color, int gradual, int max)
 {
     uint32_t rgb = color & 0x00FFFFFF;
     uint8_t a = color >> 24;
-    a = a * ((float)gradual / (float)max);
+    a = a * ((float)gradual / max);
     return (rgb | (a << 24));
 }
 

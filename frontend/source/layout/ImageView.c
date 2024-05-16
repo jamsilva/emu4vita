@@ -84,7 +84,7 @@ int ImageViewUpdate(void *view)
         const int tex_max_h = params->measured_h - params->padding_top - params->padding_bottom;
         const int tex_ori_w = imageView->tex_ori_w;
         const int tex_ori_h = imageView->tex_ori_h;
-        const float aspect_ratio = (float)tex_ori_w / (float)tex_ori_h;
+        const float aspect_ratio = (float)tex_ori_w / tex_ori_h;
 
         switch (imageView->scale_type)
         {
@@ -237,8 +237,8 @@ int ImageViewDraw(void *view)
 
         int tex_dst_x = tex_x + imageView->tex_dst_x;
         int tex_dst_y = tex_y + imageView->tex_dst_y;
-        float tex_scale_x = (float)imageView->tex_dst_w / (float)imageView->tex_ori_w;
-        float tex_scale_y = (float)imageView->tex_dst_h / (float)imageView->tex_ori_h;
+        float tex_scale_x = (float)imageView->tex_dst_w / imageView->tex_ori_w;
+        float tex_scale_y = (float)imageView->tex_dst_h / imageView->tex_ori_h;
 
         if (imageView->tint_color)
             GUI_DrawTextureTintPartScale(imageView->tex, tex_dst_x, tex_dst_y, 0, 0,

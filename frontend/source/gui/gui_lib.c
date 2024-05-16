@@ -17,6 +17,35 @@ extern float _vita2d_ortho_matrix[4 * 4];
 
 static LinkedList *gui_clip_list = NULL;
 
+int GUI_PixelFormatToBytespp(GUI_PixelFormat format)
+{
+    switch (format & 0x9F000000U)
+    {
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U8:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_S8:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_P8:
+        return 1;
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U4U4U4U4:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U8U3U3U2:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U1U5U5U5:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U5U6U5:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_S5S5U6:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U8U8:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_S8S8:
+        return 2;
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U8U8U8:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_S8S8S8:
+        return 3;
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U8U8U8U8:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_S8S8S8S8:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_F32:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U32:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_S32:
+    default:
+        return 4;
+    }
+}
+
 void GUI_DrawEmptyRectangle(int x, int y, int w, int h, int size, unsigned int color)
 {
     int x2 = x + w;
@@ -39,12 +68,12 @@ void GUI_DrawTextureShaderPartScalRotate(const GUI_Texture *texture, const GUI_S
     vita2d_set_shader(shader);
 
     float *texture_size = (float *)vita2d_pool_memalign(2 * sizeof(float), sizeof(float));
-    texture_size[0] = (float)vita2d_texture_get_width(texture);
-    texture_size[1] = (float)vita2d_texture_get_height(texture);
+    texture_size[0] = vita2d_texture_get_width(texture);
+    texture_size[1] = vita2d_texture_get_height(texture);
 
     float *output_size = (float *)vita2d_pool_memalign(2 * sizeof(float), sizeof(float));
-    output_size[0] = (float)vita2d_texture_get_width(texture) * x_scale;
-    output_size[1] = (float)vita2d_texture_get_height(texture) * y_scale;
+    output_size[0] = vita2d_texture_get_width(texture) * x_scale;
+    output_size[1] = vita2d_texture_get_height(texture) * y_scale;
 
     vita2d_set_vertex_uniform(shader, "IN.texture_size", texture_size, 2);
     vita2d_set_vertex_uniform(shader, "IN.video_size", texture_size, 2);

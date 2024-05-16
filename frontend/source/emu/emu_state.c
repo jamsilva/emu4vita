@@ -78,9 +78,6 @@ int Emu_LoadState(int num)
     int fd = -1;
     char path[MAX_PATH_LENGTH];
 
-    // if (!Emu_IsGameLoaded())
-    //     return -1;
-
     size_t serialize_size = retro_serialize_size();
     if (serialize_size == 0)
     {
@@ -164,9 +161,6 @@ int Emu_SaveState(int num)
     uint64_t preview_size;
     uint64_t state_size;
     char path[MAX_PATH_LENGTH];
-
-    // if (!Emu_IsGameLoaded())
-    //     return -1;
 
     state_size = retro_serialize_size();
     if (state_size == 0)
