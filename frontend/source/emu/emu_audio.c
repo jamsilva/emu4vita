@@ -12,8 +12,8 @@
 
 #define AUDIO_MAX_VOLUME 0x8000
 #define AUDIO_DEFAULT_SAMPLE_RATE 48000u
-#define AUDIO_OUTPUT_COUNT 256u
-#define AUDIO_BUFFER_LEN(out_len) (out_len << 8)
+#define AUDIO_OUTPUT_COUNT 512u
+#define AUDIO_BUFFER_COUNT (AUDIO_OUTPUT_COUNT << 4)
 
 typedef struct
 {
@@ -30,17 +30,17 @@ typedef struct
 typedef struct
 {
     int16_t *buf_data;
-    size_t buf_len;
-    size_t out_len;
-    size_t read_pos;
-    size_t write_pos;
+    uint16_t buf_len;
+    uint16_t out_len;
+    volatile uint16_t read_pos;
+    volatile uint16_t write_pos;
 } AudioBuffer;
 
 typedef struct
 {
     int okay;
+    int run;
     int pause;
-    int stop;
     int stereo;
     int samples;
     uint32_t sample_rate;
@@ -223,16 +223,12 @@ static int AudioThreadEntry(SceSize args, void *argp)
 
     AudioBuffer *audio_buffer = &audio_state.audio_buffer;
 
-    while (1)
+    while (audio_state.run)
     {
         sceKernelLockLwMutex(&audio_state.mutex, 1, NULL);
-        while (!audio_state.stop && ((audio_buffer->write_pos - audio_buffer->read_pos) & (audio_buffer->buf_len - 1)) < audio_buffer->out_len)
+        while (audio_state.run && ((uint16_t)(audio_buffer->write_pos - audio_buffer->read_pos) & (audio_buffer->buf_len - 1)) < audio_buffer->out_len)
             sceKernelWaitLwCond(&audio_state.cond, NULL);
-        // printf("[AUDIO] read_pos: %u, write_pos: %u, written: %u\n", audio_buffer->read_pos, audio_buffer->write_pos, ((audio_buffer->write_pos - audio_buffer->read_pos) & (audio_buffer->buf_len - 1)));
         sceKernelUnlockLwMutex(&audio_state.mutex, 1);
-
-        if (audio_state.stop)
-            break;
 
         AudioOutput(audio_buffer->buf_data + audio_buffer->read_pos);
         audio_buffer->read_pos = (audio_buffer->read_pos + audio_buffer->out_len) % audio_buffer->buf_len;
@@ -287,8 +283,8 @@ static int AudioOutputInit()
     }
 
     // Init audio buffer
-    audio_buffer->out_len = audio_state.stereo ? audio_state.samples * 2 : audio_state.samples;
-    audio_buffer->buf_len = AUDIO_BUFFER_LEN(audio_buffer->out_len);
+    audio_buffer->out_len = audio_state.stereo ? AUDIO_OUTPUT_COUNT * 2 : AUDIO_OUTPUT_COUNT;
+    audio_buffer->buf_len = audio_state.stereo ? AUDIO_BUFFER_COUNT * 2 : AUDIO_BUFFER_COUNT;
     audio_buffer->buf_data = (int16_t *)calloc(audio_buffer->buf_len, sizeof(int16_t));
     if (!audio_buffer->buf_data)
         goto FAILED;
@@ -308,7 +304,7 @@ static void AudioThreadFinish()
     APP_LOG("[AUDIO] Audio thread finish...\n");
 
     audio_state.pause = 1;
-    audio_state.stop = 1;
+    audio_state.run = 0;
 
     if (audio_state.thread_id >= 0)
     {
@@ -329,7 +325,7 @@ static int AudioThreadStart()
     APP_LOG("[AUDIO] Audio thread start...\n");
 
     audio_state.pause = 1;
-    audio_state.stop = 0;
+    audio_state.run = 1;
 
     audio_state.thread_id = sceKernelCreateThread("emu_audio_thread", AudioThreadEntry, 0x10000100, 0x40000, 0, 0, NULL);
     if (audio_state.thread_id < 0)
@@ -356,7 +352,7 @@ int Emu_InitAudio()
 
     audio_state.okay = 0;
     audio_state.pause = 1;
-    audio_state.stop = 0;
+    audio_state.run = 1;
     audio_state.stereo = 1;
     audio_state.output_port = -1;
     audio_state.thread_id = -1;
@@ -390,7 +386,7 @@ int Emu_DeinitAudio()
 
     audio_state.okay = 0;
     audio_state.pause = 1;
-    audio_state.stop = 1;
+    audio_state.run = 0;
 
     AudioThreadFinish(); // AudioThreadFinish must be doing before AudioOutputDeinit!
     AudioOutputDeinit();
@@ -433,8 +429,8 @@ size_t Retro_AudioSampleBatchCallback(const int16_t *data, size_t frames)
     int i;
     for (i = 0; i < in_len; i++)
     {
-        out_data[write_pos] = in_data[i];
-        if (++write_pos >= out_len)
+        out_data[write_pos++] = in_data[i];
+        if (write_pos >= out_len)
             write_pos = 0;
     }
 
