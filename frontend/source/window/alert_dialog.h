@@ -14,6 +14,7 @@ int AlertDialog_Close(AlertDialog *dialog); // 和AlertDialog_Dismiss不同的�
 int AlertDialog_OnClickDismiss(AlertDialog *dialog, int which);           // 方便关闭弹窗的onClickListener函数，不做任何事，仅关闭窗口，一般可用于AlertDialog_SetNegativeButton
 int AlertDialog_ShowSimpleDialog(const char *title, const char *message); // 方便显示信息的弹窗，仅显示信息，不做任何事
 
+int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int scroll);
 int AlertDialog_SetAutoFree(AlertDialog *dialog, int auto_free);
 int AlertDialog_SetData(AlertDialog *dialog, void *data);
 int AlertDialog_SetTitle(AlertDialog *dialog, const char *title);

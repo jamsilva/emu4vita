@@ -382,7 +382,7 @@ static void moveFileListPos(int type)
     static int old_dir_level = -1;
     static int old_focus_pos = -1;
 
-    ListViewMoveFocusPos(browser_listview, type);
+    ListViewMoveFocusPos(browser_listview, type, 1);
     int focus_pos = ListViewGetFocusPos(browser_listview);
 
     if (old_dir_level != dir_level || old_focus_pos != focus_pos)
@@ -493,7 +493,7 @@ static int refreshFileList(int pos, int update_views)
         LayoutParamsUpdate(path_textview);
         ListViewRefreshtList(browser_listview);
         LayoutParamsUpdate(browser_listview);
-        ListViewSetFocusPos(browser_listview, focus_pos);
+        ListViewSetFocusPos(browser_listview, focus_pos, 0);
         moveFileListPos(TYPE_MOVE_NONE);
         ListViewSetCurrentScrollY(browser_listview, ListViewGetTargetScrollY(browser_listview));
     }
@@ -906,7 +906,7 @@ int Browser_ChangeDirByFilePath(const char *path)
     ret = MakeFileName(name, path, MAX_NAME_LENGTH);
     if (ret >= 0)
     {
-        ListViewSetFocusPos(browser_listview, getPosByName(name));
+        ListViewSetFocusPos(browser_listview, getPosByName(name), 1);
         moveFileListPos(TYPE_MOVE_NONE);
     }
 

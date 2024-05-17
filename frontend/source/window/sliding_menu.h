@@ -36,7 +36,7 @@ int SlidingMenu_SetOnSelectChangedListener(SlidingMenu *slidingMenu, int (*onSel
 int SlidingMenu_SetOnCloseListener(SlidingMenu *slidingMenu, int (*onCloseListener)(SlidingMenu *slidingMenu));
 int SlidingMenu_SetFreeDataCallback(SlidingMenu *slidingMenu, void (*freeData)(void *data));
 int SlidingMenu_SetItemSeclected(SlidingMenu *slidingMenu, int id, int seclected);
-int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos);
+int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos, int scroll);
 
 void *SlidingMenu_GetData(SlidingMenu *slidingMenu);
 int SlidingMenu_GetItemsLength(SlidingMenu *slidingMenu);

@@ -29,7 +29,9 @@ struct SlidingMenu
     int listview_h;
     int listview_wrap_w;
     int listview_wrap_h;
-    int listview_scroll_y;
+    int listview_current_y;
+    int listview_target_y;
+    int listview_scroll_step;
     int slidingmenu_x;
     int slidingmenu_y;
     int slidingmenu_w;
@@ -138,7 +140,7 @@ static int SlidingMenu_UpdateLayout(SlidingMenu *slidingMenu)
     slidingMenu->listview_w = slidingmenu_w - SLIDINGMENU_PADDING_L * 2;
     slidingMenu->listview_h = slidingmenu_h - SLIDINGMENU_PADDING_T * 2;
 
-    SlidingMenu_SetFocusPos(slidingMenu, 0);
+    SlidingMenu_SetFocusPos(slidingMenu, 0, 1);
 
     return 0;
 }
@@ -173,6 +175,24 @@ static int onBeforeDrawWindow(GUI_Window *window)
             slidingMenu->gradual_count--;
         else
             GUI_CloseWindow(window);
+    }
+
+    if (slidingMenu->listview_current_y != slidingMenu->listview_target_y)
+    {
+        int scroll_y = slidingMenu->listview_current_y;
+        if (scroll_y < slidingMenu->listview_target_y)
+        {
+            scroll_y += slidingMenu->listview_scroll_step;
+            if (scroll_y > slidingMenu->listview_target_y)
+                scroll_y = slidingMenu->listview_target_y;
+        }
+        else if (scroll_y > slidingMenu->listview_target_y)
+        {
+            scroll_y -= slidingMenu->listview_scroll_step;
+            if (scroll_y < slidingMenu->listview_target_y)
+                scroll_y = slidingMenu->listview_target_y;
+        }
+        slidingMenu->listview_current_y = scroll_y;
     }
 
     return 0;
@@ -265,7 +285,7 @@ static int onDrawWindow(GUI_Window *window)
         GUI_SetClipping(itemviews_sx, itemviews_sy, itemviews_w, itemviews_h);
 
         int itemview_x = itemviews_sx;
-        int itemview_y = itemviews_sy + slidingMenu->listview_scroll_y;
+        int itemview_y = itemviews_sy + slidingMenu->listview_current_y;
         int choicebox_h = itemview_h - ITEMS_ITEMVIEW_PADDING_T * 2;
         int choicebox_w = choicebox_h;
         int choicebox_x, choicebox_y;
@@ -343,7 +363,7 @@ static int onDrawWindow(GUI_Window *window)
         int track_x = listview_x + listview_w - GUI_DEF_SCROLLBAR_SIZE;
         int track_y = listview_y;
         int track_h = listview_h;
-        GUI_DrawVerticalScrollbar(track_x, track_y, track_h, itemviews_wrap_h, itemviews_h, 0 - slidingMenu->listview_scroll_y, 0);
+        GUI_DrawVerticalScrollbar(track_x, track_y, track_h, itemviews_wrap_h, itemviews_h, 0 - slidingMenu->listview_current_y, 0);
 
         // Unset listview clip
         GUI_UnsetClipping();
@@ -366,12 +386,13 @@ static int onCtrlWindow(GUI_Window *window)
     if (hold_pad[PAD_UP] || hold2_pad[PAD_LEFT_ANALOG_UP])
     {
         if (slidingMenu->focus_pos > 0)
-            SlidingMenu_SetFocusPos(slidingMenu, --slidingMenu->focus_pos);
+            SlidingMenu_SetFocusPos(slidingMenu, --slidingMenu->focus_pos, 1);
+        ;
     }
     else if (hold_pad[PAD_DOWN] || hold2_pad[PAD_LEFT_ANALOG_DOWN])
     {
         if (slidingMenu->focus_pos < slidingMenu->n_items - 1)
-            SlidingMenu_SetFocusPos(slidingMenu, ++slidingMenu->focus_pos);
+            SlidingMenu_SetFocusPos(slidingMenu, ++slidingMenu->focus_pos, 1);
     }
     else if (released_pad[PAD_ENTER])
     {
@@ -719,7 +740,7 @@ int SlidingMenu_SetItemSeclected(SlidingMenu *slidingMenu, int id, int seclected
     return 0;
 }
 
-int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos)
+int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos, int scroll)
 {
     if (!slidingMenu)
         return -1;
@@ -735,7 +756,7 @@ int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos)
 
     if (itemviews_wrap_h < itemviews_h) // 列表长度小于视图，将列表居中
     {
-        slidingMenu->listview_scroll_y = (itemviews_h - itemviews_wrap_h) / 2;
+        slidingMenu->listview_target_y = (itemviews_h - itemviews_wrap_h) / 2;
         slidingMenu->focus_pos = focus_pos;
         return 0;
     }
@@ -752,7 +773,20 @@ int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos)
     if (scroll_y > max_srcoll_y)
         scroll_y = max_srcoll_y;
 
-    slidingMenu->listview_scroll_y = scroll_y;
+    slidingMenu->listview_target_y = scroll_y;
+    if (scroll)
+    {
+        slidingMenu->listview_scroll_step = (slidingMenu->listview_target_y - slidingMenu->listview_current_y) / 10;
+        if (slidingMenu->listview_scroll_step < 0)
+            slidingMenu->listview_scroll_step = 0 - slidingMenu->listview_scroll_step;
+        if (slidingMenu->listview_scroll_step < 1)
+            slidingMenu->listview_scroll_step = 1;
+    }
+    else
+    {
+        slidingMenu->listview_current_y = slidingMenu->listview_target_y;
+    }
+
     slidingMenu->focus_pos = focus_pos;
 
     return 0;

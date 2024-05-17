@@ -157,19 +157,19 @@ static int onCtrlActivity(GUI_Activity *activity)
 {
     if (hold_pad[PAD_UP] || hold2_pad[PAD_LEFT_ANALOG_UP])
     {
-        ListViewMoveTopPos(about_listView, TYPE_MOVE_UP);
+        ListViewMoveTopPos(about_listView, TYPE_MOVE_UP, 1);
     }
     else if (hold_pad[PAD_DOWN] || hold2_pad[PAD_LEFT_ANALOG_DOWN])
     {
-        ListViewMoveTopPos(about_listView, TYPE_MOVE_DOWN);
+        ListViewMoveTopPos(about_listView, TYPE_MOVE_DOWN, 1);
     }
     else if (hold_pad[PAD_LEFT])
     {
-        ListViewMoveTopPos(about_listView, TYPE_MOVE_LEFT);
+        ListViewMoveTopPos(about_listView, TYPE_MOVE_LEFT, 1);
     }
     else if (hold_pad[PAD_RIGHT])
     {
-        ListViewMoveTopPos(about_listView, TYPE_MOVE_RIGHT);
+        ListViewMoveTopPos(about_listView, TYPE_MOVE_RIGHT, 1);
     }
     else if (released_pad[PAD_CANCEL])
     {

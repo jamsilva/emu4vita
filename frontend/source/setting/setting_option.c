@@ -86,7 +86,7 @@ int Setting_onStrArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     SlidingMenu_SetItems(slidingMenu, (const char *const *)names, option->n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onStrArrayOptionSlidingMenuItemClick);
-    SlidingMenu_SetFocusPos(slidingMenu, focus_pos);
+    SlidingMenu_SetFocusPos(slidingMenu, focus_pos, 0);
     SlidingMenu_SetItemSeclected(slidingMenu, focus_pos, 1);
     SlidingMenu_Show(slidingMenu);
 
@@ -232,7 +232,7 @@ int Setting_onIntArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onIntArrayOptionSlidingMenuItemClick);
-    SlidingMenu_SetFocusPos(slidingMenu, focus_pos);
+    SlidingMenu_SetFocusPos(slidingMenu, focus_pos, 0);
     SlidingMenu_SetItemSeclected(slidingMenu, focus_pos, 1);
     SlidingMenu_Show(slidingMenu);
 
@@ -382,7 +382,7 @@ int Setting_onIntRangeOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onIntRangeOptionSlidingMenuItemClick);
-    SlidingMenu_SetFocusPos(slidingMenu, focus_pos);
+    SlidingMenu_SetFocusPos(slidingMenu, focus_pos, 0);
     SlidingMenu_SetItemSeclected(slidingMenu, focus_pos, 1);
     SlidingMenu_Show(slidingMenu);
 

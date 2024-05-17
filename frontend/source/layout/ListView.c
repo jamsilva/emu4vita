@@ -475,7 +475,7 @@ int ListViewSetCurrentScrollY(ListView *listView, int y)
     return 0;
 }
 
-int ListViewSetTargetScrollY(ListView *listView, int y)
+int ListViewSetTargetScrollY(ListView *listView, int y, int scroll)
 {
     if (!listView)
         return -1;
@@ -491,20 +491,24 @@ int ListViewSetTargetScrollY(ListView *listView, int y)
     if (y > max_scroll_y)
         y = max_scroll_y;
 
-    if (listView->target_scroll_y != y)
+    listView->target_scroll_y = y;
+    if (scroll)
     {
-        listView->target_scroll_y = y;
         listView->scroll_step = (listView->target_scroll_y - listView->current_scroll_y) / 10;
         if (listView->scroll_step < 0)
             listView->scroll_step = 0 - listView->scroll_step;
         if (listView->scroll_step < 1)
             listView->scroll_step = 1;
     }
+    else
+    {
+        listView->current_scroll_y = listView->target_scroll_y;
+    }
 
     return 0;
 }
 
-int ListViewSetTopPos(ListView *listView, int pos)
+int ListViewSetTopPos(ListView *listView, int pos, int scroll)
 {
     if (!listView)
         return -1;
@@ -519,12 +523,12 @@ int ListViewSetTopPos(ListView *listView, int pos)
 
     if (pos > 0)
         y = ListViewGetSrcollYByPos(listView, pos);
-    ListViewSetTargetScrollY(listView, y);
+    ListViewSetTargetScrollY(listView, y, scroll);
 
     return 0;
 }
 
-int ListViewSetFocusPos(ListView *listView, int pos)
+int ListViewSetFocusPos(ListView *listView, int pos, int scroll)
 {
     if (!listView || !listView->items)
         return -1;
@@ -551,7 +555,7 @@ int ListViewSetFocusPos(ListView *listView, int pos)
         }
     }
 
-    ListViewSetTargetScrollY(listView, y);
+    ListViewSetTargetScrollY(listView, y, scroll);
 
     return 0;
 }
@@ -586,7 +590,7 @@ int ListViewGetFocusPos(ListView *listView)
     return listView ? listView->focus_pos : -1;
 }
 
-int ListViewMoveTopPos(ListView *listView, int move_type)
+int ListViewMoveTopPos(ListView *listView, int move_type, int scroll)
 {
     if (!listView || !listView->items)
         return -1;
@@ -614,12 +618,12 @@ int ListViewMoveTopPos(ListView *listView, int move_type)
         y = listView->target_scroll_y - its_measured_h;
     }
 
-    ListViewSetTargetScrollY(listView, y);
+    ListViewSetTargetScrollY(listView, y, scroll);
 
     return 0;
 }
 
-int ListViewMoveFocusPos(ListView *listView, int move_type)
+int ListViewMoveFocusPos(ListView *listView, int move_type, int scroll)
 {
     if (!listView || !listView->items)
         return -1;
@@ -650,7 +654,7 @@ int ListViewMoveFocusPos(ListView *listView, int move_type)
     }
 
     if (focus_pos != listView->focus_pos)
-        ListViewSetFocusPos(listView, focus_pos);
+        ListViewSetFocusPos(listView, focus_pos, scroll);
 
     return 0;
 }

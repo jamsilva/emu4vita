@@ -37,7 +37,9 @@ struct AlertDialog
     int listview_h;
     int listview_wrap_w;
     int listview_wrap_h;
-    int listview_scroll_y;
+    int listview_current_y;
+    int listview_target_y;
+    int listview_scroll_step;
     int dialog_x;
     int dialog_y;
     int dialog_w;
@@ -106,54 +108,6 @@ static uint32_t getGradualColor(uint32_t color, int gradual, int max)
     return (rgb | (a << 24));
 }
 
-static int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos)
-{
-    if (!dialog)
-        return -1;
-
-    int itemviews_h, itemviews_wrap_h;
-    int itemview_h;
-    int scroll_y; // 相对的滚动偏移，不是真实的，需要起点加上它
-
-    if (focus_pos > LinkedListGetLength(dialog->items_list) - 1)
-        focus_pos = LinkedListGetLength(dialog->items_list) - 1;
-    if (focus_pos < 0)
-        focus_pos = 0;
-
-    if (dialog->category == TYPE_ALERT_DIALOG_CATEGORY_MESSAGE)
-    {
-        itemviews_h = dialog->listview_h - MSG_LISTVIEW_PADDING_T * 2;
-        itemviews_wrap_h = dialog->listview_wrap_h - MSG_LISTVIEW_PADDING_T * 2;
-        itemview_h = MSG_ITEMVIEW_HEIGHT;
-        scroll_y = 0 - itemview_h * focus_pos; // 顶部对齐
-    }
-    else
-    {
-        itemviews_h = dialog->listview_h - ITEMS_LISTVIEW_PADDING_T * 2;
-        itemviews_wrap_h = dialog->listview_wrap_h - ITEMS_LISTVIEW_PADDING_T * 2;
-        itemview_h = ITEMS_ITEMVIEW_HEIGHT;
-        scroll_y = 0 - itemview_h * focus_pos;          // 先顶部对齐
-        scroll_y += (itemviews_h / 2 - itemview_h / 2); // 再设置居中
-    }
-
-    // 修正scroll_y
-    int max_srcoll_y = 0;                                      // 顶部不能越进
-    int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
-    if (scroll_y < min_scroll_y)
-        scroll_y = min_scroll_y;
-    if (scroll_y > max_srcoll_y)
-        scroll_y = max_srcoll_y;
-
-    dialog->listview_scroll_y = scroll_y;
-
-    if (dialog->category == TYPE_ALERT_DIALOG_CATEGORY_MESSAGE)
-        dialog->focus_pos = (0 - scroll_y) / itemview_h; // 将focus_pos设为top_pos
-    else
-        dialog->focus_pos = focus_pos;
-
-    return 0;
-}
-
 static int AlertDialog_UpdateLayout(AlertDialog *dialog)
 {
     if (!dialog)
@@ -206,7 +160,7 @@ static int AlertDialog_UpdateLayout(AlertDialog *dialog)
     dialog->listview_w = listview_w;
     dialog->listview_h = dialog_h - title_h - button_h;
 
-    AlertDialog_SetFocusPos(dialog, 0);
+    AlertDialog_SetFocusPos(dialog, 0, 1);
 
     return 0;
 }
@@ -252,6 +206,24 @@ static int onBeforeDrawWindow(GUI_Window *window)
             dialog->gradual_count--;
         else
             GUI_CloseWindow(window);
+    }
+
+    if (dialog->listview_current_y != dialog->listview_target_y)
+    {
+        int scroll_y = dialog->listview_current_y;
+        if (scroll_y < dialog->listview_target_y)
+        {
+            scroll_y += dialog->listview_scroll_step;
+            if (scroll_y > dialog->listview_target_y)
+                scroll_y = dialog->listview_target_y;
+        }
+        else if (scroll_y > dialog->listview_target_y)
+        {
+            scroll_y -= dialog->listview_scroll_step;
+            if (scroll_y < dialog->listview_target_y)
+                scroll_y = dialog->listview_target_y;
+        }
+        dialog->listview_current_y = scroll_y;
     }
 
     return 0;
@@ -401,7 +373,7 @@ static int onDrawWindow(GUI_Window *window)
         LinkedListEntry *entry = LinkedListHead(dialog->items_list);
         const char *text = NULL;
         int itemview_x = itemviews_sx;
-        int itemview_y = itemviews_sy + dialog->listview_scroll_y;
+        int itemview_y = itemviews_sy + dialog->listview_current_y;
         int text_x, text_y;
         int text_w, text_h;
         int n = 0;
@@ -453,7 +425,7 @@ static int onDrawWindow(GUI_Window *window)
         int track_x = listview_x + listview_w - GUI_DEF_SCROLLBAR_SIZE;
         int track_y = listview_y;
         int track_h = listview_h;
-        GUI_DrawVerticalScrollbar(track_x, track_y, track_h, itemviews_wrap_h, itemviews_h, 0 - dialog->listview_scroll_y, 0);
+        GUI_DrawVerticalScrollbar(track_x, track_y, track_h, itemviews_wrap_h, itemviews_h, 0 - dialog->listview_current_y, 0);
 
         // Unset listview clip
         GUI_UnsetClipping();
@@ -529,12 +501,12 @@ static int onCtrlWindow(GUI_Window *window)
     if (hold_pad[PAD_UP] || hold2_pad[PAD_LEFT_ANALOG_UP])
     {
         if (dialog->focus_pos > 0)
-            AlertDialog_SetFocusPos(dialog, --dialog->focus_pos);
+            AlertDialog_SetFocusPos(dialog, --dialog->focus_pos, 1);
     }
     else if (hold_pad[PAD_DOWN] || hold2_pad[PAD_LEFT_ANALOG_DOWN])
     {
         if (dialog->focus_pos < LinkedListGetLength(dialog->items_list) - 1)
-            AlertDialog_SetFocusPos(dialog, ++dialog->focus_pos);
+            AlertDialog_SetFocusPos(dialog, ++dialog->focus_pos, 1);
     }
     else if (released_pad[PAD_ENTER])
     {
@@ -687,6 +659,66 @@ int AlertDialog_ShowSimpleDialog(const char *title, const char *message)
     AlertDialog_SetMessage(dialog, message);
     AlertDialog_SetNegativeButton(dialog, cur_lang[LANG_COLSE], AlertDialog_OnClickDismiss);
     AlertDialog_Show(dialog);
+
+    return 0;
+}
+
+int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int scroll)
+{
+    if (!dialog)
+        return -1;
+
+    int itemviews_h, itemviews_wrap_h;
+    int itemview_h;
+    int scroll_y; // 相对的滚动偏移，不是真实的，需要起点加上它
+
+    if (focus_pos > LinkedListGetLength(dialog->items_list) - 1)
+        focus_pos = LinkedListGetLength(dialog->items_list) - 1;
+    if (focus_pos < 0)
+        focus_pos = 0;
+
+    if (dialog->category == TYPE_ALERT_DIALOG_CATEGORY_MESSAGE)
+    {
+        itemviews_h = dialog->listview_h - MSG_LISTVIEW_PADDING_T * 2;
+        itemviews_wrap_h = dialog->listview_wrap_h - MSG_LISTVIEW_PADDING_T * 2;
+        itemview_h = MSG_ITEMVIEW_HEIGHT;
+        scroll_y = 0 - itemview_h * focus_pos; // 顶部对齐
+    }
+    else
+    {
+        itemviews_h = dialog->listview_h - ITEMS_LISTVIEW_PADDING_T * 2;
+        itemviews_wrap_h = dialog->listview_wrap_h - ITEMS_LISTVIEW_PADDING_T * 2;
+        itemview_h = ITEMS_ITEMVIEW_HEIGHT;
+        scroll_y = 0 - itemview_h * focus_pos;          // 先顶部对齐
+        scroll_y += (itemviews_h / 2 - itemview_h / 2); // 再设置居中
+    }
+
+    // 修正scroll_y
+    int max_srcoll_y = 0;                                      // 顶部不能越进
+    int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
+    if (scroll_y < min_scroll_y)
+        scroll_y = min_scroll_y;
+    if (scroll_y > max_srcoll_y)
+        scroll_y = max_srcoll_y;
+
+    dialog->listview_target_y = scroll_y;
+    if (scroll)
+    {
+        dialog->listview_scroll_step = (dialog->listview_target_y - dialog->listview_current_y) / 10;
+        if (dialog->listview_scroll_step < 0)
+            dialog->listview_scroll_step = 0 - dialog->listview_scroll_step;
+        if (dialog->listview_scroll_step < 1)
+            dialog->listview_scroll_step = 1;
+    }
+    else
+    {
+        dialog->listview_current_y = dialog->listview_target_y;
+    }
+
+    if (dialog->category == TYPE_ALERT_DIALOG_CATEGORY_MESSAGE)
+        dialog->focus_pos = (0 - scroll_y) / itemview_h; // 将focus_pos设为top_pos
+    else
+        dialog->focus_pos = focus_pos;
 
     return 0;
 }

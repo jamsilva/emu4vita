@@ -44,9 +44,9 @@ int ListViewSetBgColor(ListView *listView, uint32_t color);
 int ListViewSetData(ListView *listView, void *data);
 int ListViewSetList(ListView *listView, void *list, ListViewCallbacks *callbacks);
 int ListViewSetCurrentScrollY(ListView *listView, int y);
-int ListViewSetTargetScrollY(ListView *listView, int y);
-int ListViewSetTopPos(ListView *listView, int pos);
-int ListViewSetFocusPos(ListView *listView, int pos);
+int ListViewSetTargetScrollY(ListView *listView, int y, int scroll);
+int ListViewSetTopPos(ListView *listView, int pos, int scroll);
+int ListViewSetFocusPos(ListView *listView, int pos, int scroll);
 
 void *ListViewGetData(ListView *listView);
 void *ListViewGetList(ListView *listView);
@@ -55,8 +55,8 @@ int ListViewGetTargetScrollY(ListView *listView);
 int ListViewGetTopPos(ListView *listView);
 int ListViewGetFocusPos(ListView *listView);
 
-int ListViewMoveTopPos(ListView *listView, int move_type);
-int ListViewMoveFocusPos(ListView *listView, int move_type);
+int ListViewMoveTopPos(ListView *listView, int move_type, int scroll);
+int ListViewMoveFocusPos(ListView *listView, int move_type, int scroll);
 
 int ListViewSetDividerSize(ListView *listView, int size);
 int ListViewSetDividerColor(ListView *listView, uint32_t color);
