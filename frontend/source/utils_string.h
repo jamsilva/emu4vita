@@ -6,10 +6,10 @@
 #define IS_ENGLISH_CHARACTER(ch) ((ch >= 0x41 && ch <= 0x5A) || (ch >= 0x61 && ch <= 0x7A))
 
 char *strnchr(const char *str, size_t n, int c);
-void TrimString(char *str);
+void StringTrim(char *str);
 
 int StringToDecimal(const char *str);
-int StringToHexdecimal(const char *str);
+unsigned int StringToHexdecimal(const char *str);
 int StringToBoolean(const char *str);
 
 int StringGetLine(const char *buffer, int size, char **line);

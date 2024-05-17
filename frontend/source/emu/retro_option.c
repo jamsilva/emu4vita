@@ -99,7 +99,7 @@ int Retro_SetOptionListFromVariables(struct retro_variable *varialbes)
             data->desc = (char *)malloc(len + 1);
             strncpy(data->desc, p, len);
             data->desc[len] = '\0';
-            TrimString(data->desc);
+            StringTrim(data->desc);
             p = sub + 1;
             while (*p == ' ')
                 p++;
@@ -130,7 +130,7 @@ int Retro_SetOptionListFromVariables(struct retro_variable *varialbes)
             data->values[j].value = (char *)malloc(len + 1);
             strncpy(data->values[j].value, p, len);
             data->values[j].value[len] = '\0';
-            TrimString(data->values[j].value);
+            StringTrim(data->values[j].value);
             p = sub + 1;
             while (*p == ' ')
                 p++;

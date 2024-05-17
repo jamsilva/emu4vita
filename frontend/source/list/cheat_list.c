@@ -87,8 +87,8 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
     strncpy(value->label, head, len);
     (value->label)[len] = '\0';
 
-    if (++p < p2)                               // 如果max_times不为空
-        value->max_times = strtol(p, NULL, 10); // max_times执行次数，0为无数次
+    if (++p < p2)                              // 如果max_times不为空
+        value->max_times = StringToDecimal(p); // max_times执行次数，0为无数次
 
     // printf("value_%d: name=%s, max_times=%d\n", *n_values, value->label, value->max_times);
     (*n_values)++; // 记录当前values个数
@@ -137,13 +137,13 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
         p2 = strchr(p, ','); // 查找分割符
         if (!p2)             // 如果失败尝试读取下一组
             goto NEXT;
-        code->address = strtoul(p, NULL, 16); // 十六进制 address
+        code->address = StringToHexdecimal(p); // 十六进制 address
 
         p = p2 + 1;
         p2 = strchr(p, ','); // 查找分割符
         if (!p2)
             goto NEXT;
-        code->value = strtoul(p, NULL, 16); // 十六进制 value
+        code->value = StringToHexdecimal(p); // 十六进制 value
 
         p = p2 + 1;
         p2 = strchr(p, ','); // 查找分割符
@@ -152,8 +152,8 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
         code->bytes = strtoul(p, NULL, 10); // 十进制 bytes
 
         p = p2 + 1;
-        code->mask = strtoul(p, NULL, 16); // 十六进制 mask (最后一个参数不用查找分割符)
-        value->n_codes++;                  // 匹配成功，实际数量加1
+        code->mask = StringToHexdecimal(p); // 十六进制 mask (最后一个参数不用查找分割符)
+        value->n_codes++;                   // 匹配成功，实际数量加1
 
     NEXT:
         p2 = strchr(p, ';'); // 查找下一组代码

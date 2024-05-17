@@ -20,7 +20,7 @@ char *strnchr(const char *str, size_t n, int c)
     return NULL;
 }
 
-void TrimString(char *str)
+void StringTrim(char *str)
 {
     int len = strlen(str);
     int i;
@@ -39,7 +39,7 @@ int StringToDecimal(const char *str)
     return strtol(str, NULL, 0);
 }
 
-int StringToHexdecimal(const char *str)
+unsigned int StringToHexdecimal(const char *str)
 {
     return strtoul(str, NULL, 16);
 }
@@ -142,7 +142,7 @@ static int getElement(const char *str, char **key, char **value, size_t n)
         goto FAILED;
     strncpy(*key, head, len);
     (*key)[len] = '\0';
-    TrimString(*key);
+    StringTrim(*key);
     // printf("KEY: %s\n", *key);
 
     head = p + 1;
