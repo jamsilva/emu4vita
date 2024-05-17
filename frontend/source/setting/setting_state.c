@@ -176,7 +176,7 @@ static void refreshStateEntry(int num)
     memset(&header, 0, sizeof(EmuStateHeader));
     sceIoRead(fd, &header, sizeof(EmuStateHeader));
 
-    if (header.version != STATES_VERSION)
+    if (header.version != SAVESTATE_VERSION)
     {
         sceIoClose(fd);
         return;

@@ -16,7 +16,7 @@
 GUI_Texture *Emu_GetStateScreenshotTexture(int num)
 {
     char path[MAX_PATH_LENGTH];
-    GUI_Texture *tex = NULL;
+    GUI_Texture *texture = NULL;
 
     MakeSavestatePath(path, num);
     int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
@@ -26,26 +26,29 @@ GUI_Texture *Emu_GetStateScreenshotTexture(int num)
     EmuStateHeader header;
     memset(&header, 0, sizeof(EmuStateHeader));
     sceIoRead(fd, &header, sizeof(EmuStateHeader));
-    if (header.version != STATES_VERSION)
+
+    if (header.version != SAVESTATE_VERSION)
     {
         sceIoClose(fd);
         return false;
     }
-    tex = GUI_CreateTextureFormat(header.screenshot_width, header.screenshot_height, SCEEENSHOT_PIXEL_FORMAT);
-    if (tex)
+
+    texture = GUI_CreateTextureFormat(header.screenshot_width, header.screenshot_height, SCEEENSHOT_PIXEL_FORMAT);
+    if (texture)
     {
         sceIoLseek(fd, header.screenshot_offset, SCE_SEEK_SET);
-        ReadFileDesc(fd, vita2d_texture_get_datap(tex), header.screenshot_size);
+        ReadFileDesc(fd, vita2d_texture_get_datap(texture), header.screenshot_size);
     }
+
     sceIoClose(fd);
 
-    return tex;
+    return texture;
 }
 
 GUI_Texture *Emu_GetStatePreviewTexture(int num)
 {
     char path[MAX_PATH_LENGTH];
-    GUI_Texture *tex = NULL;
+    GUI_Texture *texture = NULL;
 
     MakeSavestatePath(path, num);
     int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
@@ -55,20 +58,23 @@ GUI_Texture *Emu_GetStatePreviewTexture(int num)
     EmuStateHeader header;
     memset(&header, 0, sizeof(EmuStateHeader));
     sceIoRead(fd, &header, sizeof(EmuStateHeader));
-    if (header.version != STATES_VERSION)
+
+    if (header.version != SAVESTATE_VERSION)
     {
         sceIoClose(fd);
         return false;
     }
-    tex = GUI_CreateTextureFormat(header.preview_width, header.preview_height, SCEEENSHOT_PIXEL_FORMAT);
-    if (tex)
+
+    texture = GUI_CreateTextureFormat(header.preview_width, header.preview_height, SCEEENSHOT_PIXEL_FORMAT);
+    if (texture)
     {
         sceIoLseek(fd, header.preview_offset, SCE_SEEK_SET);
-        ReadFileDesc(fd, vita2d_texture_get_datap(tex), header.preview_size);
+        ReadFileDesc(fd, vita2d_texture_get_datap(texture), header.preview_size);
     }
+
     sceIoClose(fd);
 
-    return tex;
+    return texture;
 }
 
 int Emu_LoadState(int num)
@@ -86,27 +92,23 @@ int Emu_LoadState(int num)
     }
 
     MakeSavestatePath(path, num);
-
     fd = sceIoOpen(path, SCE_O_RDONLY, 0);
     if (fd < 0)
         goto FAILED;
 
     EmuStateHeader header;
     memset(&header, 0, sizeof(EmuStateHeader));
-
-    // Read header
-    sceIoLseek(fd, 0, SCE_SEEK_SET);
     sceIoRead(fd, &header, sizeof(EmuStateHeader));
 
-    if (header.version != STATES_VERSION)
+    if (header.version != SAVESTATE_VERSION)
     {
-        APP_LOG("[LOADSTATE] Load state: state version is not match!\n");
+        APP_LOG("[LOADSTATE] Load state: state version is not match 0x%X ==> 0x%X!\n", header.version, SAVESTATE_VERSION);
         goto FAILED;
     }
 
     if (header.state_size != serialize_size)
     {
-        APP_LOG("[LOADSTATE] Load state: state size is not match %llu %u!\n", header.state_size, serialize_size);
+        APP_LOG("[LOADSTATE] Load state: state size is not match %u ==> %u!\n", header.state_size, serialize_size);
         goto FAILED2;
     }
 
@@ -228,7 +230,7 @@ int Emu_SaveState(int num)
 
     EmuStateHeader header;
     memset(&header, 0, sizeof(EmuStateHeader));
-    header.version = STATES_VERSION;
+    header.version = SAVESTATE_VERSION;
     header.screenshot_width = screenshot_width;
     header.screenshot_height = screenshot_height;
     header.preview_width = preview_width;
