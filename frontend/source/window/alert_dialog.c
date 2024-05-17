@@ -694,12 +694,12 @@ int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int scroll)
     }
 
     // 修正scroll_y
-    int max_srcoll_y = 0;                                      // 顶部不能越进
+    int max_scroll_y = 0;                                      // 顶部不能越进
     int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
     if (scroll_y < min_scroll_y)
         scroll_y = min_scroll_y;
-    if (scroll_y > max_srcoll_y)
-        scroll_y = max_srcoll_y;
+    if (scroll_y > max_scroll_y)
+        scroll_y = max_scroll_y;
 
     dialog->listview_target_y = scroll_y;
     if (scroll)

@@ -107,13 +107,13 @@ static void updateStateLayout()
     int scroll_y = 0 - (entries_pos / N_STATE_COUNTS_PER_LINE) * itemview_y_space;
     scroll_y += (itemviews_h / 2 - itemview_h / 2);
 
-    int max_srcoll_y = 0;
+    int max_scroll_y = 0;
     int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0);
 
     if (scroll_y < min_scroll_y)
         scroll_y = min_scroll_y;
-    if (scroll_y > max_srcoll_y)
-        scroll_y = max_srcoll_y;
+    if (scroll_y > max_scroll_y)
+        scroll_y = max_scroll_y;
 
     listview_target_scroll_y = scroll_y;
     listview_scroll_step = (listview_target_scroll_y - listview_current_scroll_y) / 10;

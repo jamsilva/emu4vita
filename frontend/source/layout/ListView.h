@@ -43,8 +43,8 @@ int ListViewRefreshtList(ListView *listView);
 int ListViewSetBgColor(ListView *listView, uint32_t color);
 int ListViewSetData(ListView *listView, void *data);
 int ListViewSetList(ListView *listView, void *list, ListViewCallbacks *callbacks);
-int ListViewSetCurrentScrollY(ListView *listView, int y);
-int ListViewSetTargetScrollY(ListView *listView, int y, int scroll);
+int ListViewSetCurrentScrollCoord(ListView *listView, int y);
+int ListViewSetTargetScrollCoord(ListView *listView, int y, int scroll);
 int ListViewSetTopPos(ListView *listView, int pos, int scroll);
 int ListViewSetFocusPos(ListView *listView, int pos, int scroll);
 

@@ -19,10 +19,8 @@ struct ListView
     int divider_size;
     uint32_t divider_color;
     uint32_t focus_color;
-    int current_scroll_x;
-    int current_scroll_y;
-    int target_scroll_x;
-    int target_scroll_y;
+    int current_scroll_coord;
+    int target_scroll_coord;
     int scroll_step;
     ListViewCallbacks callbacks;
     void *userdata;
@@ -30,22 +28,22 @@ struct ListView
 
 static void ListViewUpdateScroll(ListView *listView)
 {
-    if (listView->current_scroll_y != listView->target_scroll_y)
+    if (listView->current_scroll_coord != listView->target_scroll_coord)
     {
-        int scroll_y = listView->current_scroll_y;
-        if (scroll_y < listView->target_scroll_y)
+        int scroll_coord = listView->current_scroll_coord;
+        if (scroll_coord < listView->target_scroll_coord)
         {
-            scroll_y += listView->scroll_step;
-            if (scroll_y > listView->target_scroll_y)
-                scroll_y = listView->target_scroll_y;
+            scroll_coord += listView->scroll_step;
+            if (scroll_coord > listView->target_scroll_coord)
+                scroll_coord = listView->target_scroll_coord;
         }
-        else if (scroll_y > listView->target_scroll_y)
+        else if (scroll_coord > listView->target_scroll_coord)
         {
-            scroll_y -= listView->scroll_step;
-            if (scroll_y < listView->target_scroll_y)
-                scroll_y = listView->target_scroll_y;
+            scroll_coord -= listView->scroll_step;
+            if (scroll_coord < listView->target_scroll_coord)
+                scroll_coord = listView->target_scroll_coord;
         }
-        listView->current_scroll_y = scroll_y;
+        listView->current_scroll_coord = scroll_coord;
     }
 }
 
@@ -135,8 +133,7 @@ static int ListViewUpdate(void *view)
         entry = next;
     }
 
-    listView->current_scroll_x = listView->target_scroll_x = 0;
-    listView->current_scroll_y = listView->target_scroll_y = 0;
+    listView->current_scroll_coord = listView->target_scroll_coord = 0;
 
     layout_wrap_w = children_wrap_w + params->padding_left + params->padding_right;
     layout_wrap_h = children_wrap_h + params->padding_top + params->padding_bottom;
@@ -254,8 +251,13 @@ int ListViewDraw(void *view)
     if (listView->bg_color)
         GUI_DrawFillRectangle(layout_x, layout_y, layout_w, layout_h, listView->bg_color);
 
-    int child_x = children_sx + listView->current_scroll_x;
-    int child_y = children_sy + listView->current_scroll_y;
+    int child_x = children_sx;
+    int child_y = children_sy;
+
+    if (params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+        child_x += listView->current_scroll_coord;
+    else if (params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+        child_y += listView->current_scroll_coord;
 
     if (listView->items)
     {
@@ -281,14 +283,17 @@ int ListViewDraw(void *view)
         GUI_UnsetClipping();
 
         // Draw scrollbar
-        int scrollbar_track_x = layout_x + layout_w - GUI_DEF_SCROLLBAR_SIZE;
-        int scrollbar_track_y = layout_y;
-        int scrollbar_track_height = layout_h;
-        LayoutParams *ls_params = LayoutParamsGetParams(listView);
-        int its_measured_h = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
-        int its_wrap_h = ls_params->wrap_h - ls_params->padding_top - ls_params->padding_bottom;
-        GUI_DrawVerticalScrollbar(scrollbar_track_x, scrollbar_track_y, scrollbar_track_height,
-                                  its_wrap_h, its_measured_h, 0 - listView->current_scroll_y, 0);
+        if (params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL) // 暂时只支持绘制垂直滚动条
+        {
+            int scrollbar_track_x = layout_x + layout_w - GUI_DEF_SCROLLBAR_SIZE;
+            int scrollbar_track_y = layout_y;
+            int scrollbar_track_height = layout_h;
+            LayoutParams *ls_params = LayoutParamsGetParams(listView);
+            int its_measured_h = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
+            int its_wrap_h = ls_params->wrap_h - ls_params->padding_top - ls_params->padding_bottom;
+            GUI_DrawVerticalScrollbar(scrollbar_track_x, scrollbar_track_y, scrollbar_track_height,
+                                      its_wrap_h, its_measured_h, 0 - listView->current_scroll_coord, 0);
+        }
     }
 
     GUI_UnsetClipping();
@@ -392,12 +397,13 @@ int ListViewSetList(ListView *listView, void *list, ListViewCallbacks *callbacks
     return 0;
 }
 
-int ListViewGetSrcollYByPos(ListView *listView, int pos)
+int ListViewGetSrcollCoordByPos(ListView *listView, int pos)
 {
     if (!listView || !listView->items)
         return 0;
 
-    int y = 0;
+    LayoutParams *ls_params = LayoutParamsGetParams(listView);
+    int coord = 0;
 
     LinkedListEntry *entry = LinkedListHead(listView->items);
     int i;
@@ -405,42 +411,60 @@ int ListViewGetSrcollYByPos(ListView *listView, int pos)
     {
         void *itemView = LinkedListGetEntryData(entry);
         LayoutParams *it_params = LayoutParamsGetParams(itemView);
-        int occupy_h = it_params->measured_h + it_params->margin_top + it_params->margin_bottom + listView->divider_size;
-        y -= occupy_h;
+        int occupy_size = 0;
+
+        if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+            occupy_size = it_params->measured_w + it_params->margin_left + it_params->margin_right + listView->divider_size;
+        else if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+            occupy_size = it_params->measured_h + it_params->margin_top + it_params->margin_bottom + listView->divider_size;
+
+        coord -= occupy_size;
         entry = LinkedListNext(entry);
     }
 
-    return y;
+    return coord;
 }
 
-int ListViewGetPosBySrcollY(ListView *listView, int scroll_y)
+int ListViewGetPosBySrcollCoord(ListView *listView, int scroll_coord)
 {
     if (!listView || !listView->items)
         return 0;
 
     int pos = 0;
-    int y = 0;
+    int coord = 0;
 
     LayoutParams *ls_params = LayoutParamsGetParams(listView);
-    int its_wrap_h = ls_params->wrap_h - ls_params->padding_top - ls_params->padding_bottom;
-    int max_scroll_y = 0;
-    int min_scroll_y = 0 - its_wrap_h;
+    int its_wrap_size = 0;
 
-    if (scroll_y < min_scroll_y)
-        scroll_y = min_scroll_y;
-    if (scroll_y > max_scroll_y)
-        scroll_y = max_scroll_y;
+    if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+        its_wrap_size = ls_params->wrap_w - ls_params->padding_left - ls_params->padding_right;
+    else if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+        its_wrap_size = ls_params->wrap_h - ls_params->padding_top - ls_params->padding_bottom;
+
+    int max_scroll_coord = 0;
+    int min_scroll_coord = 0 - its_wrap_size;
+
+    if (scroll_coord < min_scroll_coord)
+        scroll_coord = min_scroll_coord;
+    if (scroll_coord > max_scroll_coord)
+        scroll_coord = max_scroll_coord;
 
     LinkedListEntry *entry = LinkedListHead(listView->items);
     while (entry)
     {
         void *itemView = LinkedListGetEntryData(entry);
         LayoutParams *it_params = LayoutParamsGetParams(itemView);
-        int occupy_h = it_params->measured_h + it_params->margin_top + it_params->margin_bottom + listView->divider_size;
-        int dy = y + occupy_h;
-        if (y <= scroll_y && dy > scroll_y)
+        int occupy_size = 0;
+
+        if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+            occupy_size = it_params->measured_w + it_params->margin_left + it_params->margin_right + listView->divider_size;
+        else if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+            occupy_size = it_params->measured_h + it_params->margin_top + it_params->margin_bottom + listView->divider_size;
+
+        if (coord <= scroll_coord && coord + occupy_size > scroll_coord)
             return pos;
-        y -= occupy_h;
+
+        coord -= occupy_size;
         pos++;
         entry = LinkedListNext(entry);
     }
@@ -466,35 +490,47 @@ int ListViewSetData(ListView *listView, void *data)
     return 0;
 }
 
-int ListViewSetCurrentScrollY(ListView *listView, int y)
+int ListViewSetCurrentScrollCoord(ListView *listView, int coord)
 {
     if (!listView)
         return -1;
 
-    listView->current_scroll_y = y;
+    listView->current_scroll_coord = coord;
     return 0;
 }
 
-int ListViewSetTargetScrollY(ListView *listView, int y, int scroll)
+int ListViewSetTargetScrollCoord(ListView *listView, int coord, int scroll)
 {
     if (!listView)
         return -1;
 
     LayoutParams *ls_params = LayoutParamsGetParams(listView);
-    int its_measured_h = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
-    int its_wrap_h = ls_params->wrap_h - ls_params->padding_top - ls_params->padding_bottom;
-    int max_scroll_y = 0;
-    int min_scroll_y = its_wrap_h > its_measured_h ? (0 - its_wrap_h + its_measured_h) : 0;
+    int its_measured_size = 0;
+    int its_wrap_size = 0;
 
-    if (y < min_scroll_y)
-        y = min_scroll_y;
-    if (y > max_scroll_y)
-        y = max_scroll_y;
+    if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+    {
+        its_measured_size = ls_params->measured_w - ls_params->padding_left - ls_params->padding_right;
+        its_wrap_size = ls_params->wrap_w - ls_params->padding_left - ls_params->padding_right;
+    }
+    else if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+    {
+        its_measured_size = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
+        its_wrap_size = ls_params->wrap_h - ls_params->padding_top - ls_params->padding_bottom;
+    }
 
-    listView->target_scroll_y = y;
+    int max_scroll_coord = 0;
+    int min_scroll_coord = its_wrap_size > its_measured_size ? (0 - its_wrap_size + its_measured_size) : 0;
+
+    if (coord < min_scroll_coord)
+        coord = min_scroll_coord;
+    if (coord > max_scroll_coord)
+        coord = max_scroll_coord;
+
+    listView->target_scroll_coord = coord;
     if (scroll)
     {
-        listView->scroll_step = (listView->target_scroll_y - listView->current_scroll_y) / 10;
+        listView->scroll_step = (listView->target_scroll_coord - listView->current_scroll_coord) / 10;
         if (listView->scroll_step < 0)
             listView->scroll_step = 0 - listView->scroll_step;
         if (listView->scroll_step < 1)
@@ -502,7 +538,7 @@ int ListViewSetTargetScrollY(ListView *listView, int y, int scroll)
     }
     else
     {
-        listView->current_scroll_y = listView->target_scroll_y;
+        listView->current_scroll_coord = listView->target_scroll_coord;
     }
 
     return 0;
@@ -513,7 +549,7 @@ int ListViewSetTopPos(ListView *listView, int pos, int scroll)
     if (!listView)
         return -1;
 
-    int y = 0;
+    int coord = 0;
     int length = LinkedListGetLength(listView->items);
 
     if (pos > length - 1)
@@ -522,8 +558,8 @@ int ListViewSetTopPos(ListView *listView, int pos, int scroll)
         pos = 0;
 
     if (pos > 0)
-        y = ListViewGetSrcollYByPos(listView, pos);
-    ListViewSetTargetScrollY(listView, y, scroll);
+        coord = ListViewGetSrcollCoordByPos(listView, pos);
+    ListViewSetTargetScrollCoord(listView, coord, scroll);
 
     return 0;
 }
@@ -533,7 +569,7 @@ int ListViewSetFocusPos(ListView *listView, int pos, int scroll)
     if (!listView || !listView->items)
         return -1;
 
-    int y = 0;
+    int coord = 0;
     int length = LinkedListGetLength(listView->items);
 
     if (pos > length - 1)
@@ -549,13 +585,25 @@ int ListViewSetFocusPos(ListView *listView, int pos, int scroll)
         {
             LayoutParams *ls_params = LayoutParamsGetParams(listView);
             LayoutParams *it_params = LayoutParamsGetParams(itemView);
-            int its_measured_h = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
-            int pos_occupy_h = it_params->measured_h + it_params->margin_top + it_params->margin_bottom;
-            y = ListViewGetSrcollYByPos(listView, pos) + (its_measured_h / 2 - pos_occupy_h / 2); // 设置focus居中
+            int its_measured_size = 0;
+            int pos_occupy_size = 0;
+
+            if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+            {
+                its_measured_size = ls_params->measured_w - ls_params->padding_left - ls_params->padding_right;
+                pos_occupy_size = it_params->measured_w + it_params->margin_left + it_params->margin_right;
+            }
+            else if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+            {
+                its_measured_size = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
+                pos_occupy_size = it_params->measured_h + it_params->margin_top + it_params->margin_bottom;
+            }
+
+            coord = ListViewGetSrcollCoordByPos(listView, pos) + (its_measured_size / 2 - pos_occupy_size / 2); // 设置focus居中
         }
     }
 
-    ListViewSetTargetScrollY(listView, y, scroll);
+    ListViewSetTargetScrollCoord(listView, coord, scroll);
 
     return 0;
 }
@@ -572,17 +620,17 @@ void *ListViewGetList(ListView *listView)
 
 int ListViewGetCurrentScrollY(ListView *listView)
 {
-    return listView ? listView->current_scroll_y : 0;
+    return listView ? listView->current_scroll_coord : 0;
 }
 
 int ListViewGetTargetScrollY(ListView *listView)
 {
-    return listView ? listView->target_scroll_y : 0;
+    return listView ? listView->target_scroll_coord : 0;
 }
 
 int ListViewGetTopPos(ListView *listView)
 {
-    return listView ? ListViewGetPosBySrcollY(listView, listView->target_scroll_y) : -1;
+    return listView ? ListViewGetPosBySrcollCoord(listView, listView->target_scroll_coord) : -1;
 }
 
 int ListViewGetFocusPos(ListView *listView)
@@ -596,29 +644,34 @@ int ListViewMoveTopPos(ListView *listView, int move_type, int scroll)
         return -1;
 
     LayoutParams *ls_params = LayoutParamsGetParams(listView);
-    int its_measured_h = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
-    int y = listView->target_scroll_y;
+    int coord = listView->target_scroll_coord;
+    int its_measured_size = 0;
+
+    if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+        its_measured_size = ls_params->measured_w - ls_params->padding_left - ls_params->padding_right;
+    else if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+        its_measured_size = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
 
     if (move_type == TYPE_MOVE_UP)
     {
-        int top_pos = ListViewGetPosBySrcollY(listView, listView->target_scroll_y);
-        y = ListViewGetSrcollYByPos(listView, top_pos - 1);
+        int top_pos = ListViewGetPosBySrcollCoord(listView, listView->target_scroll_coord);
+        coord = ListViewGetSrcollCoordByPos(listView, top_pos - 1);
     }
     else if (move_type == TYPE_MOVE_DOWN)
     {
-        int top_pos = ListViewGetPosBySrcollY(listView, listView->target_scroll_y);
-        y = ListViewGetSrcollYByPos(listView, top_pos + 1);
+        int top_pos = ListViewGetPosBySrcollCoord(listView, listView->target_scroll_coord);
+        coord = ListViewGetSrcollCoordByPos(listView, top_pos + 1);
     }
     else if (move_type == TYPE_MOVE_LEFT)
     {
-        y = listView->target_scroll_y + its_measured_h;
+        coord = listView->target_scroll_coord + its_measured_size;
     }
     else if (move_type == TYPE_MOVE_RIGHT)
     {
-        y = listView->target_scroll_y - its_measured_h;
+        coord = listView->target_scroll_coord - its_measured_size;
     }
 
-    ListViewSetTargetScrollY(listView, y, scroll);
+    ListViewSetTargetScrollCoord(listView, coord, scroll);
 
     return 0;
 }
@@ -630,7 +683,12 @@ int ListViewMoveFocusPos(ListView *listView, int move_type, int scroll)
 
     int focus_pos = listView->focus_pos;
     LayoutParams *ls_params = LayoutParamsGetParams(listView);
-    int its_measured_h = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
+    int its_measured_size = 0;
+
+    if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_HORIZONTAL)
+        its_measured_size = ls_params->measured_w - ls_params->padding_left - ls_params->padding_right;
+    else if (ls_params->orientation == TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL)
+        its_measured_size = ls_params->measured_h - ls_params->padding_top - ls_params->padding_bottom;
 
     if (move_type == TYPE_MOVE_UP)
     {
@@ -644,13 +702,13 @@ int ListViewMoveFocusPos(ListView *listView, int move_type, int scroll)
     }
     else if (move_type == TYPE_MOVE_LEFT)
     {
-        int y = ListViewGetSrcollYByPos(listView, focus_pos) + its_measured_h;
-        focus_pos = ListViewGetPosBySrcollY(listView, y);
+        int coord = ListViewGetSrcollCoordByPos(listView, focus_pos) + its_measured_size;
+        focus_pos = ListViewGetPosBySrcollCoord(listView, coord);
     }
     else if (move_type == TYPE_MOVE_RIGHT)
     {
-        int y = ListViewGetSrcollYByPos(listView, focus_pos) - its_measured_h;
-        focus_pos = ListViewGetPosBySrcollY(listView, y);
+        int coord = ListViewGetSrcollCoordByPos(listView, focus_pos) - its_measured_size;
+        focus_pos = ListViewGetPosBySrcollCoord(listView, coord);
     }
 
     if (focus_pos != listView->focus_pos)
