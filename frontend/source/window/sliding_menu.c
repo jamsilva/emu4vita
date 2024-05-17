@@ -387,7 +387,6 @@ static int onCtrlWindow(GUI_Window *window)
     {
         if (slidingMenu->focus_pos > 0)
             SlidingMenu_SetFocusPos(slidingMenu, --slidingMenu->focus_pos, 1);
-        ;
     }
     else if (hold_pad[PAD_DOWN] || hold2_pad[PAD_LEFT_ANALOG_DOWN])
     {
@@ -756,7 +755,7 @@ int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos, int scroll)
 
     if (itemviews_wrap_h < itemviews_h) // 列表长度小于视图，将列表居中
     {
-        slidingMenu->listview_target_y = (itemviews_h - itemviews_wrap_h) / 2;
+        slidingMenu->listview_current_y = slidingMenu->listview_target_y = (itemviews_h - itemviews_wrap_h) / 2;
         slidingMenu->focus_pos = focus_pos;
         return 0;
     }
