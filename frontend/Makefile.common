@@ -1,5 +1,5 @@
 MAJOR_VER := 1
-MINOR_VER := 4
+MINOR_VER := 10
 
 PADDED_MAJOR_VER  := $(shell printf "%02d" $(MAJOR_VER))
 PADDED_MINOR_VER  := $(shell printf "%02d" $(MINOR_VER))

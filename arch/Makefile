@@ -1,6 +1,6 @@
 TARGET     := Emu4VitaArch
 MAJOR_VER  := 1
-MINOR_VER  := 9
+MINOR_VER  := 10
 
 PADDED_MAJOR_VER  := $(shell printf "%02d" $(MAJOR_VER))
 PADDED_MINOR_VER  := $(shell printf "%02d" $(MINOR_VER))
