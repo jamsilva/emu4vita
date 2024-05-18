@@ -222,7 +222,8 @@ static int AudioThreadEntry(SceSize args, void *argp)
             sceKernelWaitLwCond(&audio_state.cond, NULL);
         sceKernelUnlockLwMutex(&audio_state.mutex, 1);
 
-        sceAudioOutOutput(audio_state.output_port, audio_buffer->buf_data + audio_buffer->read_pos);
+        if (!audio_state.pause)
+            sceAudioOutOutput(audio_state.output_port, audio_buffer->buf_data + audio_buffer->read_pos);
         audio_buffer->read_pos = (audio_buffer->read_pos + audio_buffer->out_len) % audio_buffer->buf_len;
     }
 
