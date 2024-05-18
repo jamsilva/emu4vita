@@ -9,7 +9,7 @@
 #include "list/overlay_list.h"
 #include "list/option_list.h"
 #include "list/cheat_list.h"
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "emu/emu.h"
 #include "gui/gui.h"
 #include "setting.h"

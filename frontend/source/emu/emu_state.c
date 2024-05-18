@@ -5,7 +5,7 @@
 
 #include <psp2/io/fcntl.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "setting/setting.h"
 #include "gui/gui.h"
 #include "emu/emu.h"
@@ -15,23 +15,22 @@
 
 GUI_Texture *Emu_GetStateScreenshotTexture(int num)
 {
-    char path[MAX_PATH_LENGTH];
     GUI_Texture *texture = NULL;
-
-    MakeSavestatePath(path, num);
-    int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
-    if (fd < 0)
-        return NULL;
-
+    char path[MAX_PATH_LENGTH];
     EmuStateHeader header;
+    int fd = -1;
+
+    MakeSavestateMetaPath(path, num);
+    fd = sceIoOpen(path, SCE_O_RDONLY, 0);
+    if (fd < 0)
+        goto FAILED;
+
     memset(&header, 0, sizeof(EmuStateHeader));
-    sceIoRead(fd, &header, sizeof(EmuStateHeader));
+    if (sceIoRead(fd, &header, sizeof(EmuStateHeader)) != sizeof(EmuStateHeader))
+        goto FAILED;
 
     if (header.version != SAVESTATE_VERSION)
-    {
-        sceIoClose(fd);
-        return false;
-    }
+        goto FAILED;
 
     texture = GUI_CreateTextureFormat(header.screenshot_width, header.screenshot_height, SCEEENSHOT_PIXEL_FORMAT);
     if (texture)
@@ -43,27 +42,33 @@ GUI_Texture *Emu_GetStateScreenshotTexture(int num)
     sceIoClose(fd);
 
     return texture;
+
+FAILED:
+    if (fd >= 0)
+        sceIoClose(fd);
+    if (texture)
+        GUI_DestroyTexture(texture);
+    return NULL;
 }
 
 GUI_Texture *Emu_GetStatePreviewTexture(int num)
 {
-    char path[MAX_PATH_LENGTH];
     GUI_Texture *texture = NULL;
-
-    MakeSavestatePath(path, num);
-    int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
-    if (fd < 0)
-        return NULL;
-
+    char path[MAX_PATH_LENGTH];
     EmuStateHeader header;
+    int fd = -1;
+
+    MakeSavestateMetaPath(path, num);
+    fd = sceIoOpen(path, SCE_O_RDONLY, 0);
+    if (fd < 0)
+        goto FAILED;
+
     memset(&header, 0, sizeof(EmuStateHeader));
-    sceIoRead(fd, &header, sizeof(EmuStateHeader));
+    if (sceIoRead(fd, &header, sizeof(EmuStateHeader)) != sizeof(EmuStateHeader))
+        goto FAILED;
 
     if (header.version != SAVESTATE_VERSION)
-    {
-        sceIoClose(fd);
-        return false;
-    }
+        goto FAILED;
 
     texture = GUI_CreateTextureFormat(header.preview_width, header.preview_height, SCEEENSHOT_PIXEL_FORMAT);
     if (texture)
@@ -75,59 +80,89 @@ GUI_Texture *Emu_GetStatePreviewTexture(int num)
     sceIoClose(fd);
 
     return texture;
+
+FAILED:
+    if (fd >= 0)
+        sceIoClose(fd);
+    if (texture)
+        GUI_DestroyTexture(texture);
+    return NULL;
+}
+
+int Emu_GetStateDiskImageIndex(int num)
+{
+    char path[MAX_PATH_LENGTH];
+    EmuStateHeader header;
+    int fd = -1;
+
+    MakeSavestateMetaPath(path, num);
+    fd = sceIoOpen(path, SCE_O_RDONLY, 0);
+    if (fd < 0)
+        goto FAILED;
+
+    memset(&header, 0, sizeof(EmuStateHeader));
+    if (sceIoRead(fd, &header, sizeof(EmuStateHeader)) != sizeof(EmuStateHeader))
+        goto FAILED;
+
+    if (header.version != SAVESTATE_VERSION)
+        goto FAILED;
+
+    sceIoClose(fd);
+
+    return header.disk_index;
+
+FAILED:
+    if (fd >= 0)
+        sceIoClose(fd);
+    return 0;
 }
 
 int Emu_LoadState(int num)
 {
     int ret = 0;
-    void *state_buf = NULL;
-    int fd = -1;
     char path[MAX_PATH_LENGTH];
+    void *state_buf = NULL;
+    uint32_t state_size = 0;
+    int fd = -1;
 
-    size_t serialize_size = retro_serialize_size();
+    uint32_t serialize_size = retro_serialize_size();
     if (serialize_size == 0)
     {
-        APP_LOG("[SAVESTATE] Load state: retro_serialize_size failed!\n");
+        APP_LOG("[LOADSTATE] retro_serialize_size failed!\n");
         return -1;
     }
 
-    MakeSavestatePath(path, num);
+    MakeSavestateDataPath(path, num);
     fd = sceIoOpen(path, SCE_O_RDONLY, 0);
     if (fd < 0)
-        goto FAILED;
-
-    EmuStateHeader header;
-    memset(&header, 0, sizeof(EmuStateHeader));
-    sceIoRead(fd, &header, sizeof(EmuStateHeader));
-
-    if (header.version != SAVESTATE_VERSION)
     {
-        APP_LOG("[LOADSTATE] Load state: state version is not match 0x%X ==> 0x%X!\n", header.version, SAVESTATE_VERSION);
+        APP_LOG("[LOADSTATE] open state file failed!\n");
         goto FAILED;
     }
 
-    if (header.state_size != serialize_size)
+    state_size = sceIoLseek(fd, 0, SCE_SEEK_END);
+    if (state_size != serialize_size)
     {
-        APP_LOG("[LOADSTATE] Load state: state size is not match %u ==> %u!\n", header.state_size, serialize_size);
+        APP_LOG("[LOADSTATE] state size is not match %u ==> %u!\n", state_size, serialize_size);
         goto FAILED2;
     }
 
-    sceIoLseek(fd, header.state_offset, SCE_SEEK_SET);
-    if (AllocateReadFileDesc(fd, &state_buf, header.state_size) != header.state_size)
+    sceIoLseek(fd, 0, SCE_SEEK_SET);
+    if (AllocateReadFileDesc(fd, &state_buf, state_size) != state_size)
     {
-        sceIoClose(fd);
-        APP_LOG("[LOADSTATE] Load state: read file failed!\n");
+        APP_LOG("[LOADSTATE] read state file failed!\n");
         goto FAILED;
     }
 
-    if (header.disk_index != Emu_DiskGetImageIndex())
-        Emu_DiskChangeImageIndex(header.disk_index);
-
-    if (!retro_unserialize(state_buf, header.state_size))
+    if (!retro_unserialize(state_buf, state_size))
     {
-        APP_LOG("[LOADSTATE] Load state: retro_unserialize failed!\n");
+        APP_LOG("[LOADSTATE] retro_unserialize failed!\n");
         goto FAILED;
     }
+
+    int disk_index = Emu_GetStateDiskImageIndex(num);
+    if (disk_index != Emu_DiskGetImageIndex())
+        Emu_DiskChangeImageIndex(disk_index);
 
     Emu_CleanAudio();
 
@@ -136,7 +171,6 @@ END:
         free(state_buf);
     if (fd >= 0)
         sceIoClose(fd);
-
     return ret;
 
 FAILED:
@@ -151,30 +185,52 @@ FAILED2:
 int Emu_SaveState(int num)
 {
     int ret = 0;
+    char path[MAX_PATH_LENGTH];
     void *screenshot_buf = NULL;
     void *preview_buf = NULL;
     void *state_buf = NULL;
-    int fd = -1;
     uint32_t screenshot_width;
     uint32_t screenshot_height;
-    uint64_t screenshot_size;
+    uint32_t screenshot_size;
     uint32_t preview_width;
     uint32_t preview_height;
-    uint64_t preview_size;
-    uint64_t state_size;
-    char path[MAX_PATH_LENGTH];
+    uint32_t preview_size;
+    uint32_t state_size;
+    int fd = -1;
 
+    // Save state data
     state_size = retro_serialize_size();
     if (state_size == 0)
     {
-        APP_LOG("[SAVESTATE] Save state: retro_serialize_size failed!\n");
+        APP_LOG("[SAVESTATE] retro_serialize_size failed!\n");
         return -2;
+    }
+
+    state_buf = malloc(state_size);
+    if (!state_buf)
+    {
+        APP_LOG("[SAVESTATE] alloc state buf failed!\n");
+        goto FAILED;
+    }
+
+    if (!retro_serialize(state_buf, state_size))
+    {
+        APP_LOG("[SAVESTATE] retro_serialize failed!\n");
+        goto FAILED;
     }
 
     MakeSavestateDir(path);
     CreateFolder(path);
-    MakeSavestatePath(path, num);
 
+    MakeSavestateDataPath(path, num);
+    if (WriteFile(path, state_buf, state_size) != state_size)
+    {
+        sceIoRemove(path);
+        APP_LOG("[SAVESTATE] write state data failed\n");
+        goto FAILED;
+    }
+
+    // Save state meta
     uint32_t base_width, base_height;
     Emu_GetVideoBaseWH(&base_width, &base_height);
 
@@ -194,7 +250,7 @@ int Emu_SaveState(int num)
     screenshot_buf = Emu_GetVideoScreenshotData(&screenshot_width, &screenshot_height, &screenshot_size, rotate_cw);
     if (!screenshot_buf)
     {
-        APP_LOG("[SAVESTATE] Save state: make screenshot failed!\n");
+        APP_LOG("[SAVESTATE] make screenshot failed!\n");
         goto FAILED;
     }
 
@@ -205,26 +261,7 @@ int Emu_SaveState(int num)
     preview_buf = Emu_GetVideoScreenshotData(&preview_width, &preview_height, &preview_size, rotate_cw);
     if (!preview_buf)
     {
-        APP_LOG("[SAVESTATE] Save state: make preview failed!\n");
-        goto FAILED;
-    }
-
-    state_buf = malloc(state_size);
-    if (!state_buf)
-    {
-        APP_LOG("[SAVESTATE] Save state: alloc state buf failed!\n");
-        goto FAILED;
-    }
-    if (!retro_serialize(state_buf, state_size))
-    {
-        APP_LOG("[SAVESTATE] Save state: retro_serialize failed!\n");
-        goto FAILED;
-    }
-
-    fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
-    if (fd < 0)
-    {
-        APP_LOG("[SAVESTATE] Save state: open file %s failed!\n", path);
+        APP_LOG("[SAVESTATE] make preview failed!\n");
         goto FAILED;
     }
 
@@ -240,21 +277,20 @@ int Emu_SaveState(int num)
     header.screenshot_size = screenshot_size;
     header.preview_offset = header.screenshot_offset + screenshot_size;
     header.preview_size = preview_size;
-    header.state_offset = header.preview_offset + preview_size;
-    header.state_size = state_size;
 
-    sceIoLseek(fd, 0, SCE_SEEK_SET);
+    MakeSavestateMetaPath(path, num);
+    fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
+    if (fd < 0)
+        goto FAILED_WRITE_META;
+
     if (WriteFileDesc(fd, &header, sizeof(EmuStateHeader)) != sizeof(EmuStateHeader))
-        goto FAILED_WRITE_FILE;
+        goto FAILED_WRITE_META;
 
     if (WriteFileDesc(fd, screenshot_buf, screenshot_size) != screenshot_size)
-        goto FAILED_WRITE_FILE;
+        goto FAILED_WRITE_META;
 
     if (WriteFileDesc(fd, preview_buf, preview_size) != preview_size)
-        goto FAILED_WRITE_FILE;
-
-    if (WriteFileDesc(fd, state_buf, state_size) != state_size)
-        goto FAILED_WRITE_FILE;
+        goto FAILED_WRITE_META;
 
 END:
     if (screenshot_buf)
@@ -265,22 +301,24 @@ END:
         free(state_buf);
     if (fd >= 0)
         sceIoClose(fd);
-
     return ret;
 
 FAILED:
     ret = -1;
     goto END;
 
-FAILED_WRITE_FILE:
-    APP_LOG("[SAVESTATE] Save state: write file failed\n");
+FAILED_WRITE_META:
+    APP_LOG("[SAVESTATE] write state meta failed\n");
+    sceIoRemove(path);
     goto FAILED;
 }
 
 int Emu_DeleteState(int num)
 {
     char path[MAX_PATH_LENGTH];
-    MakeSavestatePath(path, num);
+    MakeSavestateMetaPath(path, num);
+    sceIoRemove(path);
+    MakeSavestateDataPath(path, num);
     sceIoRemove(path);
     return 0;
 }

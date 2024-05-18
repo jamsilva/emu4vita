@@ -60,7 +60,7 @@ SRC_C += \
 	emu/emu_disk.c \
 	emu/emu_game.c \
 	emu/emu_input.c \
-	emu/emu_save.c \
+	emu/emu_memory.c \
 	emu/emu_state.c \
 	emu/emu_video.c \
 	emu/emu_retro.c \

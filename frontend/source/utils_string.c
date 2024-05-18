@@ -198,7 +198,7 @@ FAILED:
     return 0;
 }
 
-int StringReadConfigLine(const char *line, char **section, char **key, char **value)
+int StringParseLine(const char *line, char **section, char **key, char **value)
 {
     if (!line)
         return 0;
@@ -349,7 +349,7 @@ char *StringBreakLineByWidth(const char *str, int limit_w)
     return res;
 }
 
-int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, int limit_width)
+int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, int limit_w)
 {
     if (!list || !buffer)
         return 0;
@@ -396,7 +396,7 @@ int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, i
         w = GUI_GetTextWidth(cur);
         *(cur + count) = ch;
 
-        if (line_w + w > limit_width)
+        if (line_w + w > limit_w)
         {
             // 判断是否当前为英文字符被截断
             if (cur > head && IS_ENGLISH_CHARACTER(*cur) && IS_ENGLISH_CHARACTER(*(cur - 1)))
@@ -441,7 +441,7 @@ int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, i
     return max_w;
 }
 
-int StringToListByWidth(LinkedList *list, const char *str, int limit_width)
+int StringToListByWidth(LinkedList *list, const char *str, int limit_w)
 {
     if (!list || !str)
         return 0;
@@ -452,7 +452,7 @@ int StringToListByWidth(LinkedList *list, const char *str, int limit_width)
         return 0;
     strcpy(buf, str);
 
-    int ret = StringToListByWidthFromBuffer(list, buf, len, limit_width);
+    int ret = StringToListByWidthFromBuffer(list, buf, len, limit_w);
     free(buf);
 
     return ret;

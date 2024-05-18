@@ -80,17 +80,17 @@ GUI_Texture *Emu_GetNextVideoTexture()
 
 static int converRotateCCWToCW(int rotate_ccw)
 {
-    int rotate_cw = rotate_ccw;
     if (rotate_ccw == 1)
-        rotate_cw = TYPE_DISPLAY_ROTATE_CW_270;
+        return TYPE_DISPLAY_ROTATE_CW_270;
     else if (rotate_ccw == 2)
-        rotate_cw = TYPE_DISPLAY_ROTATE_CW_180;
+        return TYPE_DISPLAY_ROTATE_CW_180;
     else if (rotate_ccw == 3)
-        rotate_cw = TYPE_DISPLAY_ROTATE_CW_90;
-    return rotate_cw;
+        return TYPE_DISPLAY_ROTATE_CW_90;
+
+    return TYPE_DISPLAY_ROTATE_DISABLE;
 }
 
-int Emu_GetVideoDisplayRotateCW() // clockwise
+int Emu_GetVideoDisplayRotateCW() // Clockwise
 {
     OverlayEntryData *overlay_data = NULL;
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
@@ -238,56 +238,56 @@ void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
     *height = new_height;
 }
 
-void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint64_t *size, int rotate_cw)
+void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint32_t *size, int rotate_cw)
 {
     if (!video_okay || !video_texture)
         return NULL;
 
-    uint32_t new_width = *width;
-    uint32_t new_height = *height;
+    uint32_t dst_width = *width;
+    uint32_t dst_height = *height;
     float aspect_ratio = (float)*width / *height;
 
     // Fix above
-    if (new_width > GUI_SCREEN_WIDTH)
+    if (dst_width > GUI_SCREEN_WIDTH)
     {
-        new_width = GUI_SCREEN_WIDTH;
-        new_height = new_width / aspect_ratio;
+        dst_width = GUI_SCREEN_WIDTH;
+        dst_height = dst_width / aspect_ratio;
     }
-    if (new_height > GUI_SCREEN_HEIGHT)
+    if (dst_height > GUI_SCREEN_HEIGHT)
     {
-        new_height = GUI_SCREEN_HEIGHT;
-        new_width = new_height * aspect_ratio;
+        dst_height = GUI_SCREEN_HEIGHT;
+        dst_width = dst_height * aspect_ratio;
     }
-    new_width = (new_width + 7) & ~7;
-    if (new_width != *width)
-        new_height = new_width / aspect_ratio;
+    dst_width = (dst_width + 7) & ~7;
+    if (dst_width != *width)
+        dst_height = dst_width / aspect_ratio;
 
-    uint32_t new_size = new_height * new_width * 4;
-    void *new_data = (uint32_t *)malloc(new_size);
-    if (!new_data)
+    uint32_t dst_size = dst_height * dst_width * 4;
+    void *dst_data = (uint32_t *)malloc(dst_size);
+    if (!dst_data)
     {
         printf("Emu_GetVideoScreenshotData failed: alloc screenshot data failed!\n");
         return NULL;
     }
 
-    void *tex_data = GUI_GetTextureDatap(video_texture);
-    int tex_format = GUI_GetTextureFormat(video_texture);
-    uint32_t tex_width = GUI_GetTextureWidth(video_texture);
-    uint32_t tex_height = GUI_GetTextureHeight(video_texture);
-    uint32_t tex_pitch = GUI_GetTextureStride(video_texture) / GUI_PixelFormatToBytespp(tex_format);
-
     GUI_LockDrawMutex();
-    convertImageToABGR8888(new_data, new_width, new_height, new_width,
-                           tex_data, tex_width, tex_height, tex_pitch,
-                           tex_format, rotate_cw);
+    void *src_data = GUI_GetTextureDatap(video_texture);
+    int src_format = GUI_GetTextureFormat(video_texture);
+    uint32_t src_width = GUI_GetTextureWidth(video_texture);
+    uint32_t src_height = GUI_GetTextureHeight(video_texture);
+    uint32_t src_pitch = GUI_GetTextureStride(video_texture) / GUI_PixelFormatToBytespp(src_format);
+
+    convertImageToABGR8888(dst_data, dst_width, dst_height, dst_width,
+                           src_data, src_width, src_height, src_pitch,
+                           src_format, rotate_cw);
     GUI_UnlockDrawMutex();
 
-    *width = new_width;
-    *height = new_height;
-    *size = new_size;
-    // printf("new_width: %d, new_height: %d\n", new_width, new_height);
+    *width = dst_width;
+    *height = dst_height;
+    *size = dst_size;
+    // printf("dst_width: %d, dst_height: %d\n", dst_width, dst_height);
 
-    return new_data;
+    return dst_data;
 }
 
 int Emu_SaveVideoScreenshot(char *path)
@@ -315,7 +315,7 @@ int Emu_SaveVideoScreenshot(char *path)
         screenshot_height = base_height;
     }
 
-    uint64_t screenshot_size = 0;
+    uint32_t screenshot_size = 0;
     void *screenshot_buf = Emu_GetVideoScreenshotData(&screenshot_width, &screenshot_height, &screenshot_size, rotate_cw);
     if (!screenshot_buf)
         return -1;
@@ -377,6 +377,8 @@ static GUI_Texture *createOverlayTexture()
 {
     Setting_WaitOverlayInitEnd();
     destroyOverlayTexture();
+
+    video_overlay_select = graphics_config.overlay_select;
 
     OverlayEntryData *overlay_data = NULL;
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
@@ -471,16 +473,24 @@ static int updateVideoDisplay()
     }
 
     // Shader
-    if (graphics_config.graphics_shader == TYPE_GRAPHICS_SHADER_LCD3X)
+    switch (graphics_config.graphics_shader)
+    {
+    case TYPE_GRAPHICS_SHADER_LCD3X:
         video_shader = lcd3x_shader;
-    else if (graphics_config.graphics_shader == TYPE_GRAPHICS_SHADER_SHARP_BILINEAR_SIMPLE)
+        break;
+    case TYPE_GRAPHICS_SHADER_SHARP_BILINEAR_SIMPLE:
         video_shader = sharp_bilinear_simple_shader;
-    else if (graphics_config.graphics_shader == TYPE_GRAPHICS_SHADER_SHARP_BILINEAR)
+        break;
+    case TYPE_GRAPHICS_SHADER_SHARP_BILINEAR:
         video_shader = sharp_bilinear_shader;
-    else if (graphics_config.graphics_shader == TYPE_GRAPHICS_SHADER_ADVANCED_AA)
+        break;
+    case TYPE_GRAPHICS_SHADER_ADVANCED_AA:
         video_shader = advanced_aa_shader;
-    else
+        break;
+    default:
         video_shader = NULL;
+        break;
+    }
 
     // Filters
     int i;

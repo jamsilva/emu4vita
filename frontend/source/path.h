@@ -7,7 +7,8 @@ int MakeCurrentGameName(char *name);
 int MakeCurrentGamePath(char *path);
 
 int MakeSavestateDir(char *path);
-int MakeSavestatePath(char *path, int num);
+int MakeSavestateMetaPath(char *path, int num);
+int MakeSavestateDataPath(char *path, int num);
 int MakeSavefileDir(char *path);
 int MakeSavefilePath(char *path, int id);
 int MakeCheatPath(char *path);

@@ -5,7 +5,7 @@
 
 #include <psp2/kernel/processmgr.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "setting/setting.h"
 #include "emu/emu.h"
 #include "file.h"
@@ -424,9 +424,9 @@ int Emu_LoadGame()
     retro_get_system_av_info(&core_system_av_info);
     Emu_SetRunSpeed(1.0f);
     Retro_SetControllerPortDevices();
-    Emu_LoadSrm(); // Auto load srm
-    retro_run();   // Run one frame to fix some bug
-    Emu_SetCheatWait(100);
+    Emu_LoadSram();        // Auto load saveram
+    retro_run();           // Run one frame to fix some bug
+    Emu_SetCheatWait(100); // Cheat need to wait some frames for emu inited
 
     if (!game_reloading) // 重载游戏的话不加载存档
     {
@@ -476,7 +476,7 @@ int Emu_UnloadGame()
         AlertDialog_SetMessage(dialog, cur_lang[LANG_MESSAGE_WAIT_EXITING]);
         AlertDialog_Open(dialog);
 
-        Emu_SaveSrm(); // Auto save srm
+        Emu_SaveSram(); // Auto save saveram
         if (!game_reloading && misc_config.auto_save_load)
         { // Auto save state
             Emu_SaveState(-1);

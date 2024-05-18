@@ -1,7 +1,7 @@
 #ifndef __M_CONFIG_H__
 #define __M_CONFIG_H__
 
-#define CONFIG_VERSION 0x010900 // 1.09
+#define CONFIG_VERSION 0x011000 // 1.10
 
 #define REPOSITORY_ADDRESS "https://gitee.com/yizhigai/Emu4Vita"
 
@@ -35,8 +35,7 @@ typedef struct
     uint32_t wsc_pos;      // 0x24
     uint32_t ngp_pos;      // 0x28
     uint32_t arc_pos;      // 0x2C
-    uint32_t bg_num;       // 0x30
-    char reserved[0x0C];   // 0x34
+    char reserved[0x10];   // 0x30
 } Config;                  // 0x40
 
 int ResetConfig();

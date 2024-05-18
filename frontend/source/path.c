@@ -43,15 +43,27 @@ int MakeSavestateDir(char *path)
     return 0;
 }
 
-int MakeSavestatePath(char *path, int num)
+int MakeSavestateMetaPath(char *path, int num)
 {
     char dir[MAX_PATH_LENGTH];
     MakeSavestateDir(dir);
 
     if (num == -1)
-        snprintf(path, MAX_PATH_LENGTH, "%s/state-auto.bin", dir);
+        snprintf(path, MAX_PATH_LENGTH, "%s/state-auto.meta", dir);
     else
-        snprintf(path, MAX_PATH_LENGTH, "%s/state-%02d.bin", dir, num);
+        snprintf(path, MAX_PATH_LENGTH, "%s/state-%02d.meta", dir, num);
+    return 0;
+}
+
+int MakeSavestateDataPath(char *path, int num)
+{
+    char dir[MAX_PATH_LENGTH];
+    MakeSavestateDir(dir);
+
+    if (num == -1)
+        snprintf(path, MAX_PATH_LENGTH, "%s/state-auto.data", dir);
+    else
+        snprintf(path, MAX_PATH_LENGTH, "%s/state-%02d.data", dir, num);
     return 0;
 }
 

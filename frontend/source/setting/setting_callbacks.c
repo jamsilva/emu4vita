@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "emu/emu.h"
 #include "setting.h"
 #include "config.h"

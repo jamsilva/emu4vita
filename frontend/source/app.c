@@ -15,7 +15,7 @@
 #include <psp2/touch.h>
 #include <psp2/common_dialog.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "setting/setting.h"
 #include "gui/gui.h"
 #include "emu/emu.h"
@@ -177,7 +177,7 @@ int AppInit(int argc, char *const argv[])
 
     SetCurrentLang(app_config.language);
 
-    BootCheckParams(argc, argv);
+    BootParseParams(argc, argv);
     CheckVitatvModel();
     CheckSafeMode();
 

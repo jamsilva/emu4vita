@@ -7,7 +7,7 @@
 #include <psp2/kernel/threadmgr.h>
 
 #include "list/string_list.h"
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "gui/gui.h"
 #include "utils.h"
 #include "config.h"

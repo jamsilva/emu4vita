@@ -55,6 +55,6 @@ void GUI_RunMain();
 #include "gui_activity.h"
 #include "gui_window.h"
 #include "gui_toast.h"
-#include "window/window.h"
+#include "window/windows.h"
 
 #endif

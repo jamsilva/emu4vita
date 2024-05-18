@@ -1,5 +1,5 @@
-#ifndef __M_ACITVITY_H__
-#define __M_ACITVITY_H__
+#ifndef __M_ACITVITIES_H__
+#define __M_ACITVITIES_H__
 
 #include "about_activity.h"
 #include "browser_activity.h"

@@ -67,7 +67,7 @@ int ConfigListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
         // printf("StringGetLine: line = %s\n", line);
         if (res > 0)
         {
-            if (StringReadConfigLine(line, NULL, &key, &value))
+            if (StringParseLine(line, NULL, &key, &value))
             {
                 // printf("StringGetLine: key=%s, value=%s\n", key, value);
                 data = (ConfigEntryData *)calloc(1, sizeof(ConfigEntryData));

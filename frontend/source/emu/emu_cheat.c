@@ -5,7 +5,7 @@
 
 #include <psp2/kernel/processmgr.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "list/cheat_list.h"
 #include "setting/setting.h"
 #include "emu/emu.h"

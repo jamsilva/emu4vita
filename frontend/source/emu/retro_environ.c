@@ -6,7 +6,7 @@
 
 #include <psp2/io/fcntl.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "setting/setting.h"
 #include "gui/gui.h"
 #include "emu/emu.h"

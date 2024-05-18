@@ -113,6 +113,39 @@ static int AudioResamplerProcessInt(AudioResampler *resampler)
     return speex_resampler_process_int(resampler->resampler_state, 0, resampler->in_data, &(resampler->in_len), resampler->out_data, &(resampler->out_len));
 }
 
+static void AudioSetSampleRate(uint16_t sample_rate)
+{
+    uint32_t sample_rates[] = {8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000};
+    int n_sample_rates = sizeof(sample_rates) / sizeof(uint32_t);
+    int neglect = 50;
+
+    int i;
+    for (i = 0; i < n_sample_rates; i++)
+    {
+        if ((sample_rate >= sample_rates[i] - neglect) && (sample_rate <= sample_rates[i] + neglect))
+            break;
+    }
+
+    if (i >= n_sample_rates)
+    {
+        audio_state.need_resample = 1;
+        audio_state.sample_rate = AUDIO_DEFAULT_SAMPLE_RATE;
+
+        AudioResampler *resampler = &(audio_state.resampler);
+        resampler->quality = 1;
+        resampler->in_rate = (uint32_t)core_system_av_info.timing.sample_rate;
+        resampler->out_rate = audio_state.sample_rate;
+        AudioResamplerInit(resampler);
+        APP_LOG("[AUDIO] Audio need resample %u to %u\n", resampler->in_rate, resampler->out_rate);
+    }
+    else
+    {
+        audio_state.need_resample = 0;
+        audio_state.sample_rate = sample_rates[i];
+        APP_LOG("[AUDIO] Set audio sample rate: %d\n", audio_state.sample_rate);
+    }
+}
+
 void Emu_CleanAudio()
 {
     if (audio_state.okay)
@@ -159,47 +192,6 @@ int Emu_SetAudioConfig(int samples, uint16_t freq, int stereo)
     return sceAudioOutSetConfig(audio_state.output_port, samples, freq, stereo);
 }
 
-static int AudioOutput(void *buf)
-{
-    if (!audio_state.okay)
-        return -1;
-
-    return sceAudioOutOutput(audio_state.output_port, buf);
-}
-
-static void AudioSetSampleRate(uint16_t sample_rate)
-{
-    uint32_t sample_rates[] = {8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000};
-    int n_sample_rates = sizeof(sample_rates) / sizeof(uint32_t);
-    int neglect = 50;
-
-    int i;
-    for (i = 0; i < n_sample_rates; i++)
-    {
-        if ((sample_rate >= sample_rates[i] - neglect) && (sample_rate <= sample_rates[i] + neglect))
-            break;
-    }
-
-    if (i >= n_sample_rates)
-    {
-        audio_state.need_resample = 1;
-        audio_state.sample_rate = AUDIO_DEFAULT_SAMPLE_RATE;
-
-        AudioResampler *resampler = &(audio_state.resampler);
-        resampler->quality = 1;
-        resampler->in_rate = (uint32_t)core_system_av_info.timing.sample_rate;
-        resampler->out_rate = audio_state.sample_rate;
-        AudioResamplerInit(resampler);
-        APP_LOG("[AUDIO] Audio need resample %u to %u\n", resampler->in_rate, resampler->out_rate);
-    }
-    else
-    {
-        audio_state.need_resample = 0;
-        audio_state.sample_rate = sample_rates[i];
-        APP_LOG("[AUDIO] Set audio sample rate: %d\n", audio_state.sample_rate);
-    }
-}
-
 int Emu_UpdateAudioSampleRate(uint32_t sample_rate)
 {
     APP_LOG("[AUDIO] Update audio sample rate: %u\n", sample_rate);
@@ -230,7 +222,7 @@ static int AudioThreadEntry(SceSize args, void *argp)
             sceKernelWaitLwCond(&audio_state.cond, NULL);
         sceKernelUnlockLwMutex(&audio_state.mutex, 1);
 
-        AudioOutput(audio_buffer->buf_data + audio_buffer->read_pos);
+        sceAudioOutOutput(audio_state.output_port, audio_buffer->buf_data + audio_buffer->read_pos);
         audio_buffer->read_pos = (audio_buffer->read_pos + audio_buffer->out_len) % audio_buffer->buf_len;
     }
 

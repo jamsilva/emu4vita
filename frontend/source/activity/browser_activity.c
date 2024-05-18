@@ -6,7 +6,7 @@
 #include <psp2/io/fcntl.h>
 
 #include "list/file_list.h"
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "setting/setting.h"
 #include "emu/emu.h"
 #include "gui/gui.h"
@@ -634,7 +634,7 @@ static int onAlertDialogDeleteAutoState(AlertDialog *dialog, int which)
 
 static int onAlertDialogDeleteAutoSrm(AlertDialog *dialog, int which)
 {
-    Emu_DeleteSrm();
+    Emu_DeleteSram();
 
     if (dialog)
     {

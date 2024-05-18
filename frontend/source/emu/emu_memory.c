@@ -5,7 +5,7 @@
 
 #include <psp2/io/fcntl.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "emu/emu.h"
 #include "file.h"
 #include "utils.h"
@@ -34,19 +34,19 @@ static int loadMemoryFile(int id)
     int64_t src_size = sceIoLseek(fd, 0, SCE_SEEK_END);
     if (src_size <= 0)
     {
-        APP_LOG("[SAVE] Load memory file: get file size failed\n");
+        APP_LOG("[SAVESRM] Get memory file size failed\n");
         goto FAILED;
     }
     if (src_size > dst_size)
     {
-        APP_LOG("[SAVE] Load memory file: SRAM is larger than implementation expects\n");
+        APP_LOG("[SAVESRM] SRAM is larger than implementation expects\n");
         goto FAILED;
     }
 
     sceIoLseek(fd, 0, SCE_SEEK_SET);
     if (AllocateReadFileDesc(fd, &src_data, src_size) != src_size)
     {
-        APP_LOG("[SAVE] Load memory file: read file failed\n");
+        APP_LOG("[SAVESRM] Read memory file failed\n");
         goto FAILED;
     }
 
@@ -84,7 +84,7 @@ static int saveMemoryFile(int id)
 
     if (WriteFile(path, data, size) != size)
     {
-        APP_LOG("[SAVE] Save memory file failed: %s!\n", path);
+        APP_LOG("[LOADSRM] Save memory file failed: %s!\n", path);
         sceIoRemove(path);
         return -1;
     }
@@ -92,21 +92,21 @@ static int saveMemoryFile(int id)
     return 0;
 }
 
-int Emu_LoadSrm()
+int Emu_LoadSram()
 {
     loadMemoryFile(RETRO_MEMORY_SAVE_RAM);
     loadMemoryFile(RETRO_MEMORY_RTC);
     return 0;
 }
 
-int Emu_SaveSrm()
+int Emu_SaveSram()
 {
     saveMemoryFile(RETRO_MEMORY_SAVE_RAM);
     saveMemoryFile(RETRO_MEMORY_RTC);
     return 0;
 }
 
-int Emu_DeleteSrm()
+int Emu_DeleteSram()
 {
     char path[MAX_PATH_LENGTH];
     MakeSavefilePath(path, RETRO_MEMORY_SAVE_RAM);

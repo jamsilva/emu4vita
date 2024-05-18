@@ -158,7 +158,7 @@ int OverlayListGetEntriesFromBuffer(LinkedList *list, void *buffer, int size)
             if (line)
             {
                 // printf("GetLine: %s\n", line);
-                if (StringReadConfigLine(line, &section, &key, &value))
+                if (StringParseLine(line, &section, &key, &value))
                 {
                     // printf("ReadLine: section=%s, key=%s, value=%s\n", section ? section : "null", key ? key : "null", value ? value : "null");
                     getEntryData(list, &data, section, key, value);

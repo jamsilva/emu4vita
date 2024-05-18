@@ -25,7 +25,7 @@ int Emu_GetVideoDisplayRotateCW();
 void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height);
 void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height);
 
-void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint64_t *size, int rotate_cw);
+void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint32_t *size, int rotate_cw);
 int Emu_SaveVideoScreenshot(char *path);
 
 int Emu_SignalVideoSema();

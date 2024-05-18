@@ -8,7 +8,7 @@
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "emu/emu.h"
 #include "gui/gui.h"
 #include "setting.h"
@@ -157,52 +157,37 @@ static void cleanStateEntries()
     GUI_UnlockDrawMutex();
 }
 
-static void refreshStateEntry(int num)
+static int refreshStateEntry(int num)
 {
     char path[MAX_PATH_LENGTH];
 
     if (num < 0 || num >= N_STATE_ENTRIES)
-        return;
+        return 0;
 
     cleanStateEntry(num);
 
-    MakeSavestatePath(path, num);
-    int fd = sceIoOpen(path, SCE_O_RDONLY, 0);
-    if (fd < 0)
-        return;
+    // Get preview
+    state_entries[num].tex = Emu_GetStatePreviewTexture(num);
 
-    // Read header
-    EmuStateHeader header;
-    memset(&header, 0, sizeof(EmuStateHeader));
-    sceIoRead(fd, &header, sizeof(EmuStateHeader));
-
-    if (header.version != SAVESTATE_VERSION)
-    {
-        sceIoClose(fd);
-        return;
-    }
-
-    // Read framebuffer
-    state_entries[num].tex = GUI_CreateTextureFormat(header.preview_width, header.preview_height, SCEEENSHOT_PIXEL_FORMAT);
-    if (state_entries[num].tex)
-    {
-        sceIoLseek(fd, header.preview_offset, SCE_SEEK_SET);
-        ReadFileDesc(fd, GUI_GetTextureDatap(state_entries[num].tex), header.preview_size);
-    }
-
-    // Set file stat
+    MakeSavestateDataPath(path, num);
     SceIoStat stat;
     memset(&stat, 0, sizeof(SceIoStat));
-    if (sceIoGetstat(path, &stat) >= 0)
-    {
-        state_entries[num].size = stat.st_size;
-        state_entries[num].time = stat.st_mtime;
-    }
+    if (sceIoGetstat(path, &stat) < 0)
+        goto FAILED;
 
-    // Set exist
+    state_entries[num].size = stat.st_size;
+    state_entries[num].time = stat.st_mtime;
     state_entries[num].exist = 1;
+    return 1;
 
-    sceIoClose(fd);
+FAILED:
+    state_entries[num].exist = 0;
+    if (state_entries[num].tex)
+    {
+        GUI_DestroyTexture(state_entries[num].tex);
+        state_entries[num].tex = NULL;
+    }
+    return 0;
 }
 
 int Setting_LoadState(int num)

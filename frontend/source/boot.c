@@ -5,7 +5,7 @@
 
 #include <psp2/appmgr.h>
 
-#include "activity/activity.h"
+#include "activity/activities.h"
 #include "emu/emu.h"
 #include "boot.h"
 #include "utils.h"
@@ -51,12 +51,12 @@ int BootLoadGame()
     return 0;
 }
 
-static int BootReadParam(const char *args)
+static int BootParseParam(const char *args)
 {
     char *key = NULL;
     char *value = NULL;
 
-    if (!StringReadConfigLine(args, NULL, &key, &value))
+    if (!StringParseLine(args, NULL, &key, &value))
         return -1;
 
     if (strcasecmp(key, KEY_BOOT_MODE) == 0)
@@ -92,7 +92,7 @@ static int BootReadParam(const char *args)
     return 0;
 }
 
-int BootCheckParams(int argc, char *const *argv)
+int BootParseParams(int argc, char *const *argv)
 {
     if (argc < 2)
         goto END;
@@ -107,7 +107,7 @@ int BootCheckParams(int argc, char *const *argv)
         len = strlen(argv[i]);
         boot_argv[i - 1] = (char *)malloc(len + 1);
         strcpy(boot_argv[i - 1], argv[i]);
-        BootReadParam(argv[i]);
+        BootParseParam(argv[i]);
         APP_LOG("[BOOT] argv[%d]: %s\n", i, argv[i]);
     }
     boot_argv[boot_argc - 1] = NULL;
