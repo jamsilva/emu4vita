@@ -526,7 +526,8 @@ static int StateThreadEntry(SceSize args, void *argp)
             res = sceIoDread(dfd, &dir);
             if (res > 0)
             {
-                if (strncmp(dir.d_name, "state-", 6) == 0)
+                char *ext = strrchr(dir.d_name, '.');
+                if (ext++ && strcmp(ext, "data") == 0 && strncmp(dir.d_name, "state-", 6) == 0)
                 {
                     char num_str[3];
                     num_str[0] = dir.d_name[6];

@@ -7,7 +7,6 @@
 #define MAX_NAME_LENGTH 256
 #define MAX_SHORT_NAME_LENGTH 64
 
-#define DIRECTORY_SIZE (4 * 1024)
 #define TRANSFER_SIZE (128 * 1024)
 
 int HasEndSlash(const char *path);
