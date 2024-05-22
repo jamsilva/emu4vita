@@ -277,7 +277,7 @@ void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint32_t *si
     uint32_t src_height = GUI_GetTextureHeight(video_texture);
     uint32_t src_pitch = GUI_GetTextureStride(video_texture) / GUI_PixelFormatToBytespp(src_format);
 
-    convertImageToABGR8888(dst_data, dst_width, dst_height, dst_width,
+    ConvertImageToABGR8888(dst_data, dst_width, dst_height, dst_width,
                            src_data, src_width, src_height, src_pitch,
                            src_format, rotate_cw);
     GUI_UnlockDrawMutex();

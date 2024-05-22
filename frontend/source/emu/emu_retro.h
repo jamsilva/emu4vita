@@ -1,5 +1,5 @@
-#ifndef __M_RETRO_H__
-#define __M_RETRO_H__
+#ifndef __M_EMU_RETRO_H__
+#define __M_EMU_RETRO_H__
 
 #include <psp2/display.h>
 #include <libretro.h>
