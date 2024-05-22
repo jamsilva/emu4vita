@@ -70,28 +70,28 @@ SRC_C += \
 	emu/emu.c
 
 SRC_C += \
+	gui/gui_activity.c \
 	gui/gui_ctrl.c \
 	gui/gui_font.c \
 	gui/gui_init.c \
 	gui/gui_lib.c \
 	gui/gui_shader.c \
-	gui/gui_activity.c \
-	gui/gui_window.c \
 	gui/gui_toast.c \
+	gui/gui_view.c \
+	gui/gui_window.c \
 	gui/gui.c
 
 SRC_C += \
-	window/alert_dialog.c \
-	window/sliding_menu.c
+	gui/window/alert_dialog.c \
+	gui/window/sliding_menu.c
 
 SRC_C += \
-	layout/LayoutParams.c \
-	layout/Layout.c \
-	layout/RectView.c \
-	layout/TextView.c \
-	layout/ImageView.c \
-	layout/ItemView.c \
-	layout/ListView.c
+	gui/widget/Layout.c \
+	gui/widget/RectView.c \
+	gui/widget/TextView.c \
+	gui/widget/ImageView.c \
+	gui/widget/ItemView.c \
+	gui/widget/ListView.c
 
 SRC_C += \
 	list/linked_list.c \

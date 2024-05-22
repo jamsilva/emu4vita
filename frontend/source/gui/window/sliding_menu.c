@@ -68,7 +68,7 @@ static int getGradualSize(int size, int gradual, int max)
 
 static int onOpenWindow(GUI_Window *window)
 {
-    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowData(window);
+    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowUserData(window);
     if (!slidingMenu)
         return -1;
 
@@ -147,11 +147,11 @@ static int SlidingMenu_UpdateLayout(SlidingMenu *slidingMenu)
 
 static int onCloseWindow(GUI_Window *window)
 {
-    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowData(window);
+    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowUserData(window);
     if (slidingMenu)
     {
         slidingMenu->window = NULL;
-        GUI_SetWindowData(window, NULL);
+        GUI_SetWindowUserData(window, NULL);
         SlidingMenu_Destroy(slidingMenu);
     }
 
@@ -160,7 +160,7 @@ static int onCloseWindow(GUI_Window *window)
 
 static int onBeforeDrawWindow(GUI_Window *window)
 {
-    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowData(window);
+    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowUserData(window);
     if (!slidingMenu)
         return -1;
 
@@ -200,7 +200,7 @@ static int onBeforeDrawWindow(GUI_Window *window)
 
 static int onDrawWindow(GUI_Window *window)
 {
-    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowData(window);
+    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowUserData(window);
     if (!slidingMenu)
         return -1;
 
@@ -379,7 +379,7 @@ static int onDrawWindow(GUI_Window *window)
 
 static int onCtrlWindow(GUI_Window *window)
 {
-    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowData(window);
+    SlidingMenu *slidingMenu = (SlidingMenu *)GUI_GetWindowUserData(window);
     if (!slidingMenu)
         return -1;
 
@@ -492,7 +492,7 @@ int SlidingMenu_Show(SlidingMenu *slidingMenu)
     // 如果已经打开了窗口，把它关闭
     if (slidingMenu->window)
     {
-        GUI_SetWindowData(slidingMenu->window, NULL); // 设为NULL，防止onWindowClose时销毁slidingMenu
+        GUI_SetWindowUserData(slidingMenu->window, NULL); // 设为NULL，防止onWindowClose时销毁slidingMenu
         GUI_CloseWindow(slidingMenu->window);
         slidingMenu->window = NULL;
     }
@@ -512,11 +512,11 @@ int SlidingMenu_Show(SlidingMenu *slidingMenu)
     callbacks.onDraw = onDrawWindow;
     callbacks.onCtrl = onCtrlWindow;
     GUI_SetWindowCallbacks(slidingMenu->window, &callbacks);
-    GUI_SetWindowData(slidingMenu->window, slidingMenu);
+    GUI_SetWindowUserData(slidingMenu->window, slidingMenu);
 
     if (GUI_OpenWindow(slidingMenu->window) < 0)
     {
-        GUI_SetWindowData(slidingMenu->window, NULL);
+        GUI_SetWindowUserData(slidingMenu->window, NULL);
         GUI_DestroyWindow(slidingMenu->window);
         slidingMenu->window = NULL;
         return -1;
@@ -573,16 +573,6 @@ int SlidingMenu_SetAutoFree(SlidingMenu *slidingMenu, int auto_free)
     return 0;
 }
 
-int SlidingMenu_SetData(SlidingMenu *slidingMenu, void *data)
-{
-    if (!slidingMenu)
-        return -1;
-
-    slidingMenu->userdata = data;
-
-    return 0;
-}
-
 int SlidingMenu_SetMode(SlidingMenu *slidingMenu, SlidingMenuModeType mode)
 {
     if (!slidingMenu)
@@ -603,6 +593,21 @@ int SlidingMenu_SetChoiceType(SlidingMenu *slidingMenu, SlidingMenuChoiceType ty
     SlidingMenu_UpdateLayout(slidingMenu);
 
     return 0;
+}
+
+int SlidingMenu_SetUserData(SlidingMenu *slidingMenu, void *data)
+{
+    if (!slidingMenu)
+        return -1;
+
+    slidingMenu->userdata = data;
+
+    return 0;
+}
+
+void *SlidingMenu_GetUserData(SlidingMenu *slidingMenu)
+{
+    return slidingMenu ? slidingMenu->userdata : NULL;
 }
 
 int SlidingMenu_SetItems(SlidingMenu *slidingMenu, const char *const *items, int n_items)
@@ -686,6 +691,107 @@ int SlidingMenu_SetItems(SlidingMenu *slidingMenu, const char *const *items, int
     return 0;
 }
 
+int SlidingMenu_GetItems(SlidingMenu *slidingMenu, const char *const **items, int *n_items)
+{
+    if (!slidingMenu || !items)
+        return -1;
+
+    *items = (const char *const *)slidingMenu->items;
+    *n_items = slidingMenu->n_items;
+
+    return 0;
+}
+
+int SlidingMenu_GetItemsLength(SlidingMenu *slidingMenu)
+{
+    return slidingMenu ? slidingMenu->n_items : 0;
+}
+
+int SlidingMenu_SetItemSeclected(SlidingMenu *slidingMenu, int id, int seclected)
+{
+    if (!slidingMenu || !slidingMenu->selects)
+        return -1;
+
+    if (id < 0 || id > slidingMenu->n_items - 1)
+        return -1;
+
+    slidingMenu->selects[id] = seclected;
+
+    return 0;
+}
+
+int SlidingMenu_IsItemSeclected(SlidingMenu *slidingMenu, int id)
+{
+    if (!slidingMenu || !slidingMenu->selects)
+        return 0;
+
+    if (id < 0 || id > slidingMenu->n_items - 1)
+        return 0;
+
+    return slidingMenu->selects[id];
+}
+
+int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos, int smooth)
+{
+    if (!slidingMenu)
+        return -1;
+
+    int itemviews_h = slidingMenu->listview_h - ITEMS_LISTVIEW_PADDING_T * 2;
+    int itemviews_wrap_h = slidingMenu->listview_wrap_h - ITEMS_LISTVIEW_PADDING_T * 2;
+    int itemview_h = ITEMS_ITEMVIEW_HEIGHT;
+
+    if (focus_pos > slidingMenu->n_items - 1)
+        focus_pos = slidingMenu->n_items - 1;
+    if (focus_pos < 0)
+        focus_pos = 0;
+
+    if (itemviews_wrap_h > 0 && itemviews_wrap_h < itemviews_h) // 列表长度小于视图，将列表居中
+    {
+        slidingMenu->listview_current_y = slidingMenu->listview_target_y = (itemviews_h - itemviews_wrap_h) / 2;
+        slidingMenu->focus_pos = focus_pos;
+        return 0;
+    }
+
+    // 相对的滚动偏移，不是真实的，需要起点加上它
+    int scroll_y = 0 - itemview_h * focus_pos;           // 先顶部对齐
+    scroll_y += (itemviews_h - itemview_h) / 2; // 再设置居中
+
+    // 修正scroll_y
+    int max_scroll_y = 0;                                               // 顶部不能越进
+    int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
+    if (scroll_y < min_scroll_y)
+        scroll_y = min_scroll_y;
+    if (scroll_y > max_scroll_y)
+        scroll_y = max_scroll_y;
+
+    if (slidingMenu->listview_target_y != scroll_y)
+    {
+        slidingMenu->listview_target_y = scroll_y;
+
+        if (smooth)
+        {
+            slidingMenu->listview_scroll_step = (slidingMenu->listview_target_y - slidingMenu->listview_current_y) / 10;
+            if (slidingMenu->listview_scroll_step < 0)
+                slidingMenu->listview_scroll_step = 0 - slidingMenu->listview_scroll_step;
+            if (slidingMenu->listview_scroll_step < 1)
+                slidingMenu->listview_scroll_step = 1;
+        }
+        else
+        {
+            slidingMenu->listview_current_y = slidingMenu->listview_target_y;
+        }
+    }
+
+    slidingMenu->focus_pos = focus_pos;
+
+    return 0;
+}
+
+int SlidingMenu_GetFocusPos(SlidingMenu *slidingMenu)
+{
+    return slidingMenu ? slidingMenu->focus_pos : -1;
+}
+
 int SlidingMenu_SetOnItemClickListener(SlidingMenu *slidingMenu, int (*onItemClickListener)(SlidingMenu *slidingMenu, int which))
 {
     if (!slidingMenu)
@@ -716,112 +822,12 @@ int SlidingMenu_SetOnCloseListener(SlidingMenu *slidingMenu, int (*onCloseListen
     return 0;
 }
 
-int SlidingMenu_SetFreeDataCallback(SlidingMenu *slidingMenu, void (*freeData)(void *data))
+int SlidingMenu_SetFreeUserDataCallback(SlidingMenu *slidingMenu, void (*freeUserData)(void *data))
 {
     if (!slidingMenu)
         return -1;
 
-    slidingMenu->freeUserData = freeData;
+    slidingMenu->freeUserData = freeUserData;
 
     return 0;
-}
-
-int SlidingMenu_SetItemSeclected(SlidingMenu *slidingMenu, int id, int seclected)
-{
-    if (!slidingMenu || !slidingMenu->selects)
-        return -1;
-
-    if (id < 0 || id > slidingMenu->n_items - 1)
-        return -1;
-
-    slidingMenu->selects[id] = seclected;
-
-    return 0;
-}
-
-int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos, int scroll)
-{
-    if (!slidingMenu)
-        return -1;
-
-    int itemviews_h = slidingMenu->listview_h - ITEMS_LISTVIEW_PADDING_T * 2;
-    int itemviews_wrap_h = slidingMenu->listview_wrap_h - ITEMS_LISTVIEW_PADDING_T * 2;
-    int itemview_h = ITEMS_ITEMVIEW_HEIGHT;
-
-    if (focus_pos > slidingMenu->n_items - 1)
-        focus_pos = slidingMenu->n_items - 1;
-    if (focus_pos < 0)
-        focus_pos = 0;
-
-    if (itemviews_wrap_h > 0 && itemviews_wrap_h < itemviews_h) // 列表长度小于视图，将列表居中
-    {
-        slidingMenu->listview_current_y = slidingMenu->listview_target_y = (itemviews_h - itemviews_wrap_h) / 2;
-        slidingMenu->focus_pos = focus_pos;
-        return 0;
-    }
-
-    // 相对的滚动偏移，不是真实的，需要起点加上它
-    int scroll_y = 0 - itemview_h * focus_pos;      // 先顶部对齐
-    scroll_y += (itemviews_h / 2 - itemview_h / 2); // 再设置居中
-
-    // 修正scroll_y
-    int max_scroll_y = 0;                                      // 顶部不能越进
-    int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
-    if (scroll_y < min_scroll_y)
-        scroll_y = min_scroll_y;
-    if (scroll_y > max_scroll_y)
-        scroll_y = max_scroll_y;
-
-    slidingMenu->listview_target_y = scroll_y;
-    if (scroll)
-    {
-        slidingMenu->listview_scroll_step = (slidingMenu->listview_target_y - slidingMenu->listview_current_y) / 10;
-        if (slidingMenu->listview_scroll_step < 0)
-            slidingMenu->listview_scroll_step = 0 - slidingMenu->listview_scroll_step;
-        if (slidingMenu->listview_scroll_step < 1)
-            slidingMenu->listview_scroll_step = 1;
-    }
-    else
-    {
-        slidingMenu->listview_current_y = slidingMenu->listview_target_y;
-    }
-
-    slidingMenu->focus_pos = focus_pos;
-
-    return 0;
-}
-
-void *SlidingMenu_GetData(SlidingMenu *slidingMenu)
-{
-    return slidingMenu ? slidingMenu->userdata : NULL;
-}
-
-int SlidingMenu_GetItemsLength(SlidingMenu *slidingMenu)
-{
-    if (!slidingMenu)
-        return -1;
-
-    return slidingMenu->n_items;
-}
-
-int SlidingMenu_GetItems(SlidingMenu *slidingMenu, const char *const **items, int *n_items)
-{
-    if (!slidingMenu || !items)
-        return -1;
-
-    *items = (const char *const *)slidingMenu->items;
-    *n_items = slidingMenu->n_items;
-
-    return 0;
-}
-
-int SlidingMenu_IsItemSeclected(SlidingMenu *slidingMenu, int id)
-{
-    if (!slidingMenu || !slidingMenu->selects)
-        return 0;
-
-    if (id < 0 || id > slidingMenu->n_items - 1)
-        return 0;
-
-    return slidingMenu->selects[id];
 }

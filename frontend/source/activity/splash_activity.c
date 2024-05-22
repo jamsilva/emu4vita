@@ -29,7 +29,7 @@ GUI_Activity splash_activity = {
     onFinishActivity,     // Finish callback
     onBeforeDrawActivity, // Before draw callback
     onDrawActivity,       // Draw callback
-    NULL,                 // After callback
+    NULL,                 // After draw callback
     onCtrlActivity,       // Ctrl callback
     NULL,                 // Event callback
     NULL,                 // User data

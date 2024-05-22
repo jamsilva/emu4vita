@@ -274,7 +274,12 @@ int GUI_SetWindowAutoFree(GUI_Window *window, int auto_free)
     return 0;
 }
 
-int GUI_SetWindowData(GUI_Window *window, void *data)
+int GUI_IsWindowAutoFree(GUI_Window *window)
+{
+    return window ? !window->dont_free : 0;
+}
+
+int GUI_SetWindowUserData(GUI_Window *window, void *data)
 {
     if (!window)
         return -1;
@@ -282,6 +287,16 @@ int GUI_SetWindowData(GUI_Window *window, void *data)
     window->userdata = data;
 
     return 0;
+}
+
+void *GUI_GetWindowUserData(GUI_Window *window)
+{
+    return window ? window->userdata : NULL;
+}
+
+int GUI_GetWindowCount()
+{
+    return LinkedListGetLength(gui_window_list);
 }
 
 int GUI_SetWindowCallbacks(GUI_Window *window, GUI_WindowCallbacks *callbacks)
@@ -295,16 +310,6 @@ int GUI_SetWindowCallbacks(GUI_Window *window, GUI_WindowCallbacks *callbacks)
         memset(&window->callbacks, 0, sizeof(GUI_WindowCallbacks));
 
     return 0;
-}
-
-int GUI_GetWindowCount()
-{
-    return LinkedListGetLength(gui_window_list);
-}
-
-void *GUI_GetWindowData(GUI_Window *window)
-{
-    return window ? window->userdata : NULL;
 }
 
 int GUI_GetWindowLayoutPosition(int *x, int *y)

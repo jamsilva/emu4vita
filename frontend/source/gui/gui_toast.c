@@ -93,7 +93,7 @@ static void Toast_Destroy(GUI_Toast *toast)
 {
     if (toast)
     {
-        LayoutParamsDestroy(toast->textView);
+        TextViewDestroy(toast->textView);
         free(toast);
     }
 }
@@ -136,10 +136,10 @@ static int Toast_Draw(GUI_Toast *toast)
         return 0;
 
     int measured_h = 0;
-    LayoutParamsGetMeasuredSize(toast->textView, NULL, &measured_h);
+    TextViewGetMeasuredSize(toast->textView, NULL, &measured_h);
     int layout_x = TOAST_PADDING_L;
     int layout_y = GUI_SCREEN_HEIGHT - TOAST_PADDING_T - measured_h;
-    LayoutParamsSetLayoutPosition(toast->textView, layout_x, layout_y);
+    TextViewSetLayoutPosition(toast->textView, layout_x, layout_y);
 
     uint32_t bg_color = TOAST_COLOR_BG;
     uint32_t text_color = TOAST_COLOR_TEXT;
@@ -170,7 +170,7 @@ static int Toast_Draw(GUI_Toast *toast)
 
     TextViewSetBgColor(toast->textView, bg_color);
     TextViewSetTextColor(toast->textView, text_color);
-    LayoutParamsDraw(toast->textView);
+    TextViewDraw(toast->textView);
 
     return 0;
 }
@@ -213,13 +213,13 @@ int GUI_ShowToast(const char *message, float second)
     toast->show_micros = second * MICROS_PER_SECOND;
 
     // 设置TextView
-    LayoutParamsSetAvailableSize(toast->textView, TOAST_MAX_WIDTH, TOAST_MAX_HEIGHT);
-    LayoutParamsSetLayoutSize(toast->textView, TYPE_LAYOUT_PARAMS_WRAP_CONTENT, TYPE_LAYOUT_PARAMS_WRAP_CONTENT);
-    LayoutParamsSetPadding(toast->textView, TOAST_TEXTVIEW_PADDING_L, TOAST_TEXTVIEW_PADDING_L, TOAST_TEXTVIEW_PADDING_T, TOAST_TEXTVIEW_PADDING_T);
-    TextViewSetText(toast->textView, message);
+    TextViewSetLayoutSize(toast->textView, TYPE_LAYOUT_SIZE_WRAP_CONTENT, TYPE_LAYOUT_SIZE_WRAP_CONTENT);
+    TextViewSetLayoutAvailableSize(toast->textView, TOAST_MAX_WIDTH, TOAST_MAX_HEIGHT);
+    TextViewSetPadding(toast->textView, TOAST_TEXTVIEW_PADDING_L, TOAST_TEXTVIEW_PADDING_L, TOAST_TEXTVIEW_PADDING_T, TOAST_TEXTVIEW_PADDING_T);
     TextViewSetBgColor(toast->textView, TOAST_COLOR_BG);
+    TextViewSetText(toast->textView, message);
     TextViewSetTextColor(toast->textView, TOAST_COLOR_TEXT);
-    LayoutParamsUpdate(toast->textView);
+    TextViewMeasure(toast->textView);
 
     // 添加到Toast列表里
     sceKernelLockLwMutex(&gui_toast_mutex, 1, NULL);

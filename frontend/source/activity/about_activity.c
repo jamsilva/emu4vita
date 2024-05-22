@@ -30,7 +30,7 @@ GUI_Activity about_activity = {
     onFinishActivity,    // Finish callback
     NULL,                // Before draw callback
     onDrawActivity,      // Draw callback
-    NULL,                // After callback
+    NULL,                // After draw callback
     onCtrlActivity,      // Ctrl callback
     NULL,                // Event callback
     NULL,                // User data
@@ -51,12 +51,12 @@ static int onGetListLength(void *list)
     return list ? N_ABOUT_TEXTS : 0;
 }
 
-static void *onGetHeadListEntry(void *list)
+static void *onGetListHeadEntry(void *list)
 {
     return list ? ((void **)list)[0] : NULL;
 }
 
-static void *onGetNextListEntry(void *list, void *entry, int id)
+static void *onGetListNextEntry(void *list, void *entry, int id)
 {
     int next_id = id + 1;
     if (list && next_id >= 0 && next_id <= N_ABOUT_TEXTS - 1)
@@ -64,26 +64,22 @@ static void *onGetNextListEntry(void *list, void *entry, int id)
     return NULL;
 }
 
-static void *onCreateItemView(void *data)
+static View *onNewItemView(void *list, void *entry, int id)
 {
     ItemView *itemView = NewItemView();
     if (!itemView)
         return NULL;
 
-    LayoutParamsSetPadding(itemView, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_T, ITEMVIEW_PADDING_T);
-    LayoutParamsSetLayoutSize(itemView, TYPE_LAYOUT_PARAMS_MATH_PARENT, TYPE_LAYOUT_PARAMS_WRAP_CONTENT);
+    ItemViewSetLayoutSize(itemView, TYPE_LAYOUT_SIZE_MATH_PARENT, TYPE_LAYOUT_SIZE_WRAP_CONTENT);
+    ItemViewSetPadding(itemView, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_T, ITEMVIEW_PADDING_T);
     ItemViewSetNameTextColor(itemView, TEXT_COLOR);
-    ItemViewSetNameText(itemView, (const char *)data);
+    ItemViewSetNameText(itemView, (const char *)entry);
+    ItemViewSetUserData(itemView, entry);
 
     return itemView;
 }
 
-static int onSetItemViewData(void *itemView, void *data)
-{
-    return ItemViewSetData((ItemView *)itemView, data);
-}
-
-static int createLayout()
+static int createContentView()
 {
     int layout_x = 0, layout_y = 0;
     int available_w = 0, available_h = 0;
@@ -97,37 +93,36 @@ static int createLayout()
     about_layout = NewLayout();
     if (!about_layout)
         return -1;
-    LayoutParamsSetOrientation(about_layout, TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL);
-    LayoutParamsSetLayoutPosition(about_layout, layout_x, layout_y);
-    LayoutParamsSetAvailableSize(about_layout, available_w, available_h);
-    LayoutParamsSetLayoutSize(about_layout, TYPE_LAYOUT_PARAMS_MATH_PARENT, TYPE_LAYOUT_PARAMS_MATH_PARENT);
-    LayoutParamsSetPadding(about_layout, GUI_DEF_MAIN_LAYOUT_PADDING, GUI_DEF_MAIN_LAYOUT_PADDING, GUI_DEF_MAIN_LAYOUT_PADDING, GUI_DEF_MAIN_LAYOUT_PADDING);
+    LayoutSetLayoutSize(about_layout, TYPE_LAYOUT_SIZE_MATH_PARENT, TYPE_LAYOUT_SIZE_MATH_PARENT);
+    LayoutSetLayoutPosition(about_layout, layout_x, layout_y);
+    LayoutSetLayoutAvailableSize(about_layout, available_w, available_h);
+    LayoutSetOrientation(about_layout, TYPE_LAYOUT_ORIENTATION_VERTICAL);
+    LayoutSetPadding(about_layout, GUI_DEF_MAIN_LAYOUT_PADDING, GUI_DEF_MAIN_LAYOUT_PADDING, GUI_DEF_MAIN_LAYOUT_PADDING, GUI_DEF_MAIN_LAYOUT_PADDING);
 
     about_listView = NewListView();
     if (!about_listView)
         return -1;
-    LayoutParamsSetOrientation(about_listView, TYPE_LAYOUT_PARAMS_ORIENTATION_VERTICAL);
-    LayoutParamsSetLayoutSize(about_listView, TYPE_LAYOUT_PARAMS_MATH_PARENT, TYPE_LAYOUT_PARAMS_MATH_PARENT);
-    LayoutParamsSetPadding(about_listView, LISTVIEW_PADDING_L, LISTVIEW_PADDING_L, LISTVIEW_PADDING_T, LISTVIEW_PADDING_T);
+    ListViewSetLayoutSize(about_listView, TYPE_LAYOUT_SIZE_MATH_PARENT, TYPE_LAYOUT_SIZE_MATH_PARENT);
+    ListViewSetOrientation(about_listView, TYPE_LAYOUT_ORIENTATION_VERTICAL);
+    ListViewSetPadding(about_listView, LISTVIEW_PADDING_L, LISTVIEW_PADDING_L, LISTVIEW_PADDING_T, LISTVIEW_PADDING_T);
     ListViewSetBgColor(about_listView, GUI_DEF_COLOR_BG);
     ListViewCallbacks callbacks;
     memset(&callbacks, 0, sizeof(ListViewCallbacks));
-    callbacks.onCreateItemView = onCreateItemView;
-    callbacks.onSetItemViewData = onSetItemViewData;
+    callbacks.onNewItemView = onNewItemView;
     callbacks.onGetListLength = onGetListLength;
-    callbacks.onGetHeadListEntry = onGetHeadListEntry;
-    callbacks.onGetNextListEntry = onGetNextListEntry;
+    callbacks.onGetListHeadEntry = onGetListHeadEntry;
+    callbacks.onGetListNextEntry = onGetListNextEntry;
     ListViewSetList(about_listView, about_texts, &callbacks);
     LayoutAddView(about_layout, about_listView);
 
-    LayoutParamsUpdate(about_layout);
+    LayoutMeasure(about_layout);
 
     return 0;
 }
 
-static int destroyLayout()
+static int destroyContentView()
 {
-    LayoutParamsDestroy(about_layout);
+    LayoutDestroy(about_layout);
     about_layout = NULL;
     about_listView = NULL;
 
@@ -137,19 +132,19 @@ static int destroyLayout()
 static int onStartActivity(GUI_Activity *activity)
 {
     about_activity.wallpaper = GUI_GetImage(ID_GUI_IMAGE_WALLPAPER);
-    createLayout();
+    createContentView();
     return 0;
 }
 
 static int onFinishActivity(GUI_Activity *activity)
 {
-    destroyLayout();
+    destroyContentView();
     return 0;
 }
 
 static int onDrawActivity(GUI_Activity *activity)
 {
-    LayoutParamsDraw(about_layout);
+    LayoutDraw(about_layout);
     return 0;
 }
 

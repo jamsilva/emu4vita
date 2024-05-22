@@ -44,7 +44,7 @@ void GUI_DrawVerticalScrollbar(int track_x, int track_y, int track_height, int m
 
     int min_y = track_y;
     int max_y = track_y + track_height - thumb_height;
-    int thumb_y = track_y + scroll_len * size_per_item;
+    int thumb_y = track_y + scroll_len * size_per_item + 0.5f;
     if (thumb_y < min_y)
         thumb_y = min_y;
     else if (thumb_y > max_y)

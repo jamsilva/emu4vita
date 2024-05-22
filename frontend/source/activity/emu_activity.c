@@ -26,7 +26,7 @@ GUI_Activity emu_activity = {
     onFinishActivity,     // Finish callback
     onBeforeDrawActivity, // Before draw callback
     onDrawActivity,       // Draw callback
-    onAfterDrawActivity,  // After callback
+    onAfterDrawActivity,  // After draw callback
     onCtrlActivity,       // Ctrl callback
     onEventActivity,      // Event callback
     NULL,                 // User data

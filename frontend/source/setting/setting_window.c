@@ -30,9 +30,9 @@ struct SettingWindow
     SettingContext *context;
     int status;
     int listview_wrap_h;
-    int scroll_step;
-    int current_scroll_y;
-    int target_scroll_y;
+    int listview_current_y;
+    int listview_target_y;
+    int listview_scroll_step;
 };
 
 // Window
@@ -105,22 +105,22 @@ static int updateCurrentScroll(SettingWindow *st_window)
     if (!st_window)
         return -1;
 
-    if (st_window->current_scroll_y != st_window->target_scroll_y)
+    if (st_window->listview_current_y != st_window->listview_target_y)
     {
-        int scroll_y = st_window->current_scroll_y;
-        if (scroll_y < st_window->target_scroll_y)
+        int scroll_y = st_window->listview_current_y;
+        if (scroll_y < st_window->listview_target_y)
         {
-            scroll_y += st_window->scroll_step;
-            if (scroll_y > st_window->target_scroll_y)
-                scroll_y = st_window->target_scroll_y;
+            scroll_y += st_window->listview_scroll_step;
+            if (scroll_y > st_window->listview_target_y)
+                scroll_y = st_window->listview_target_y;
         }
-        else if (scroll_y > st_window->target_scroll_y)
+        else if (scroll_y > st_window->listview_target_y)
         {
-            scroll_y -= st_window->scroll_step;
-            if (scroll_y < st_window->target_scroll_y)
-                scroll_y = st_window->target_scroll_y;
+            scroll_y -= st_window->listview_scroll_step;
+            if (scroll_y < st_window->listview_target_y)
+                scroll_y = st_window->listview_target_y;
         }
-        st_window->current_scroll_y = scroll_y;
+        st_window->listview_current_y = scroll_y;
     }
     return 0;
 }
@@ -157,7 +157,7 @@ static int updateTargetSrcoll(SettingWindow *st_window)
             scroll_y -= itemview_h;
     }
 
-    scroll_y += (itemviews_h / 2) - (itemview_h / 2);
+    scroll_y += (itemviews_h - itemview_h) / 2;
 
     // 修正scroll_y
     int max_scroll_y = 0;                                      // 顶部不能越进
@@ -167,14 +167,14 @@ static int updateTargetSrcoll(SettingWindow *st_window)
     if (scroll_y > max_scroll_y)
         scroll_y = max_scroll_y;
 
-    if (st_window->target_scroll_y != scroll_y)
+    if (st_window->listview_target_y != scroll_y)
     {
-        st_window->target_scroll_y = scroll_y;
-        st_window->scroll_step = (st_window->target_scroll_y - st_window->current_scroll_y) / 10;
-        if (st_window->scroll_step < 0)
-            st_window->scroll_step = 0 - st_window->scroll_step;
-        if (st_window->scroll_step < 1)
-            st_window->scroll_step = 1;
+        st_window->listview_target_y = scroll_y;
+        st_window->listview_scroll_step = (st_window->listview_target_y - st_window->listview_current_y) / 10;
+        if (st_window->listview_scroll_step < 0)
+            st_window->listview_scroll_step = 0 - st_window->listview_scroll_step;
+        if (st_window->listview_scroll_step < 1)
+            st_window->listview_scroll_step = 1;
     }
 
     return 0;
@@ -323,13 +323,13 @@ int SettingWindow_UpdateMenu(SettingWindow *st_window)
 
     updateMenuLayout(st_window);
     moveMenuPos(st_window, TYPE_MOVE_NONE);
-    st_window->current_scroll_y = st_window->target_scroll_y;
+    st_window->listview_current_y = st_window->listview_target_y;
     return 0;
 }
 
 static int onOpenWindow(GUI_Window *window)
 {
-    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowData(window);
+    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowUserData(window);
     if (!st_window)
         return -1;
 
@@ -343,14 +343,14 @@ static int onOpenWindow(GUI_Window *window)
 
 static int onCloseWindow(GUI_Window *window)
 {
-    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowData(window);
+    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowUserData(window);
     if (!st_window)
         return -1;
 
     Setting_FinishContext(st_window->context);
 
     st_window->window = NULL;
-    GUI_SetWindowData(window, NULL);
+    GUI_SetWindowUserData(window, NULL);
     SettingWindow_Destroy(st_window);
 
     if (Emu_IsGameLoaded() && Setting_IsResumeGameEnabled())
@@ -361,7 +361,7 @@ static int onCloseWindow(GUI_Window *window)
 
 static int onBeforeDrawWindow(GUI_Window *window)
 {
-    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowData(window);
+    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowUserData(window);
     if (!st_window)
         return -1;
 
@@ -512,7 +512,7 @@ static int drawMenu(SettingWindow *st_window, int x, int y, int w, int h)
     int itemview_h = MENU_ITEMVIEW_HEIGHT;
 
     int itemview_x = itemviews_sx;
-    int itemview_y = itemviews_sy + st_window->current_scroll_y;
+    int itemview_y = itemviews_sy + st_window->listview_current_y;
     int itemview_dx = itemviews_dx;
     int text_max_w = (itemviews_w - MENU_ITEMVIEW_PADDING_L * 3) / 2;
     int text_x = itemview_x + MENU_ITEMVIEW_PADDING_L;
@@ -567,7 +567,7 @@ static int drawMenu(SettingWindow *st_window, int x, int y, int w, int h)
         int track_x = layout_dx - GUI_DEF_SCROLLBAR_SIZE;
         int track_y = layout_sy;
         int track_h = layout_h;
-        GUI_DrawVerticalScrollbar(track_x, track_y, track_h, itemviews_wrap_h, itemviews_h, 0 - st_window->current_scroll_y, 0);
+        GUI_DrawVerticalScrollbar(track_x, track_y, track_h, itemviews_wrap_h, itemviews_h, 0 - st_window->listview_current_y, 0);
     }
 
     GUI_UnsetClipping(); // Unset layout clip
@@ -577,7 +577,7 @@ static int drawMenu(SettingWindow *st_window, int x, int y, int w, int h)
 
 static int onDrawWindow(GUI_Window *window)
 {
-    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowData(window);
+    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowUserData(window);
     if (!st_window)
         return -1;
 
@@ -609,7 +609,7 @@ static int onDrawWindow(GUI_Window *window)
 
 static int onCtrlWindow(GUI_Window *window)
 {
-    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowData(window);
+    SettingWindow *st_window = (SettingWindow *)GUI_GetWindowUserData(window);
     if (!st_window)
         return -1;
 
@@ -715,7 +715,7 @@ int SettingWindow_Open(SettingWindow *st_window)
 
     if (st_window->window)
     {
-        GUI_SetWindowData(st_window->window, NULL);
+        GUI_SetWindowUserData(st_window->window, NULL);
         GUI_CloseWindow(st_window->window);
         st_window->window = NULL;
     }
@@ -734,11 +734,11 @@ int SettingWindow_Open(SettingWindow *st_window)
     callbacks.onDraw = onDrawWindow;
     callbacks.onCtrl = onCtrlWindow;
     GUI_SetWindowCallbacks(st_window->window, &callbacks);
-    GUI_SetWindowData(st_window->window, st_window);
+    GUI_SetWindowUserData(st_window->window, st_window);
 
     if (GUI_OpenWindow(st_window->window) < 0)
     {
-        GUI_SetWindowData(st_window->window, NULL);
+        GUI_SetWindowUserData(st_window->window, NULL);
         GUI_DestroyWindow(st_window->window);
         st_window->window = NULL;
         return -1;

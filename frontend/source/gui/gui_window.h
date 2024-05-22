@@ -26,11 +26,14 @@ int GUI_CloseAllWindows();
 int GUI_CloseOtherWindows();
 
 int GUI_SetWindowAutoFree(GUI_Window *window, int auto_free);
-int GUI_SetWindowData(GUI_Window *window, void *data);
-int GUI_SetWindowCallbacks(GUI_Window *window, GUI_WindowCallbacks *callbacks);
+int GUI_IsWindowAutoFree(GUI_Window *window);
+
+int GUI_SetWindowUserData(GUI_Window *window, void *data);
+void *GUI_GetWindowUserData(GUI_Window *window);
 
 int GUI_GetWindowCount();
-void *GUI_GetWindowData(GUI_Window *window);
+
+int GUI_SetWindowCallbacks(GUI_Window *window, GUI_WindowCallbacks *callbacks);
 
 int GUI_GetWindowLayoutPosition(int *x, int *y);
 int GUI_GetWindowAvailableSize(int *w, int *h);

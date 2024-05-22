@@ -24,7 +24,7 @@ static int onStrArrayOptionSlidingMenuItemClick(SlidingMenu *slidingMenu, int wh
     if (!slidingMenu)
         return -1;
 
-    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetData(slidingMenu);
+    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetUserData(slidingMenu);
     if (!data || !data->menu_item)
         goto EXIT;
 
@@ -80,9 +80,9 @@ int Setting_onStrArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     if (!slidingMenu)
         goto FAILED;
 
-    SlidingMenu_SetData(slidingMenu, data);
+    SlidingMenu_SetUserData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
-    SlidingMenu_SetFreeDataCallback(slidingMenu, free);
+    SlidingMenu_SetFreeUserDataCallback(slidingMenu, free);
     SlidingMenu_SetItems(slidingMenu, (const char *const *)names, option->n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onStrArrayOptionSlidingMenuItemClick);
@@ -164,7 +164,7 @@ static int onIntArrayOptionSlidingMenuItemClick(SlidingMenu *slidingMenu, int wh
     if (!slidingMenu)
         return -1;
 
-    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetData(slidingMenu);
+    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetUserData(slidingMenu);
     if (!data || !data->menu_item)
         goto EXIT;
 
@@ -226,9 +226,9 @@ int Setting_onIntArrayOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     SlidingMenu *slidingMenu = SlidingMenu_Create();
     if (!slidingMenu)
         goto FAILED;
-    SlidingMenu_SetData(slidingMenu, data);
+    SlidingMenu_SetUserData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
-    SlidingMenu_SetFreeDataCallback(slidingMenu, free);
+    SlidingMenu_SetFreeUserDataCallback(slidingMenu, free);
     SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onIntArrayOptionSlidingMenuItemClick);
@@ -308,7 +308,7 @@ static int onIntRangeOptionSlidingMenuItemClick(SlidingMenu *slidingMenu, int wh
     if (!slidingMenu)
         return -1;
 
-    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetData(slidingMenu);
+    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetUserData(slidingMenu);
     if (!data || !data->menu_item)
         goto EXIT;
 
@@ -376,9 +376,9 @@ int Setting_onIntRangeOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     SlidingMenu *slidingMenu = SlidingMenu_Create();
     if (!slidingMenu)
         goto FAILED;
-    SlidingMenu_SetData(slidingMenu, data);
+    SlidingMenu_SetUserData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
-    SlidingMenu_SetFreeDataCallback(slidingMenu, free);
+    SlidingMenu_SetFreeUserDataCallback(slidingMenu, free);
     SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_SINGLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onIntRangeOptionSlidingMenuItemClick);
@@ -458,7 +458,7 @@ static int onKeyMapOptionSlidingMenuItemClick(SlidingMenu *slidingMenu, int whic
     if (!slidingMenu)
         return -1;
 
-    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetData(slidingMenu);
+    OptionSlidingMenuData *data = (OptionSlidingMenuData *)SlidingMenu_GetUserData(slidingMenu);
     if (!data || !data->menu_item)
         return -1;
 
@@ -523,9 +523,9 @@ int Setting_OnKeyMapOptionItemClick(SettingMenu *menu, SettingMenuItem *menu_ite
     if (!slidingMenu)
         goto FAILED;
 
-    SlidingMenu_SetData(slidingMenu, data);
+    SlidingMenu_SetUserData(slidingMenu, data);
     SlidingMenu_SetMode(slidingMenu, TYPE_SLIDING_MENU_MODE_RIGHT);
-    SlidingMenu_SetFreeDataCallback(slidingMenu, free);
+    SlidingMenu_SetFreeUserDataCallback(slidingMenu, free);
     SlidingMenu_SetItems(slidingMenu, (const char *const *)names, n_names);
     SlidingMenu_SetChoiceType(slidingMenu, TYPE_SLIDING_MENU_CHOICE_MULTIPLE);
     SlidingMenu_SetOnItemClickListener(slidingMenu, onKeyMapOptionSlidingMenuItemClick);

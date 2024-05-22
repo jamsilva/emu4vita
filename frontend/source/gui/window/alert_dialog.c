@@ -167,7 +167,7 @@ static int AlertDialog_UpdateLayout(AlertDialog *dialog)
 
 static int onOpenWindow(GUI_Window *window)
 {
-    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowData(window);
+    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowUserData(window);
     if (!dialog)
         return -1;
 
@@ -178,12 +178,12 @@ static int onOpenWindow(GUI_Window *window)
 
 static int onCloseWindow(GUI_Window *window)
 {
-    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowData(window);
+    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowUserData(window);
     if (dialog)
     {
-        dialog->window = NULL;           // 设为NULL防止AlertDialog_Destroy时重复关闭window
-        GUI_SetWindowData(window, NULL); // 设为NULL防止可能出现的再次销毁已被销毁的dialog的bug
-        AlertDialog_Destroy(dialog);     // 销毁AlertDialog
+        dialog->window = NULL;               // 设为NULL防止AlertDialog_Destroy时重复关闭window
+        GUI_SetWindowUserData(window, NULL); // 设为NULL防止可能出现的再次销毁已被销毁的dialog的bug
+        AlertDialog_Destroy(dialog);         // 销毁AlertDialog
     }
 
     return 0;
@@ -191,7 +191,7 @@ static int onCloseWindow(GUI_Window *window)
 
 static int onBeforeDrawWindow(GUI_Window *window)
 {
-    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowData(window);
+    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowUserData(window);
     if (!dialog)
         return -1;
 
@@ -231,7 +231,7 @@ static int onBeforeDrawWindow(GUI_Window *window)
 
 static int onDrawWindow(GUI_Window *window)
 {
-    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowData(window);
+    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowUserData(window);
     if (!dialog)
         return -1;
 
@@ -494,7 +494,7 @@ static int onDrawWindow(GUI_Window *window)
 
 static int onCtrlWindow(GUI_Window *window)
 {
-    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowData(window);
+    AlertDialog *dialog = (AlertDialog *)GUI_GetWindowUserData(window);
     if (!dialog)
         return -1;
 
@@ -573,7 +573,7 @@ int AlertDialog_Show(AlertDialog *dialog)
     // 如果已经打开了窗口，把它关闭
     if (dialog->window)
     {
-        GUI_SetWindowData(dialog->window, NULL); // 设为NULL，防止onWindowClose时销毁dialog
+        GUI_SetWindowUserData(dialog->window, NULL); // 设为NULL，防止onWindowClose时销毁dialog
         GUI_CloseWindow(dialog->window);
         dialog->window = NULL;
     }
@@ -593,11 +593,11 @@ int AlertDialog_Show(AlertDialog *dialog)
     callbacks.onDraw = onDrawWindow;
     callbacks.onCtrl = onCtrlWindow;
     GUI_SetWindowCallbacks(dialog->window, &callbacks);
-    GUI_SetWindowData(dialog->window, dialog);
+    GUI_SetWindowUserData(dialog->window, dialog);
 
     if (GUI_OpenWindow(dialog->window) < 0)
     {
-        GUI_SetWindowData(dialog->window, NULL);
+        GUI_SetWindowUserData(dialog->window, NULL);
         GUI_DestroyWindow(dialog->window);
         dialog->window = NULL;
         return -1;
@@ -663,7 +663,32 @@ int AlertDialog_ShowSimpleDialog(const char *title, const char *message)
     return 0;
 }
 
-int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int scroll)
+int AlertDialog_SetAutoFree(AlertDialog *dialog, int auto_free)
+{
+    if (!dialog)
+        return -1;
+
+    dialog->dont_free = !auto_free;
+
+    return 0;
+}
+
+int AlertDialog_SetUserData(AlertDialog *dialog, void *data)
+{
+    if (!dialog)
+        return -1;
+
+    dialog->userdata = data;
+
+    return 0;
+}
+
+void *AlertDialog_GetUserData(AlertDialog *dialog)
+{
+    return dialog ? dialog->userdata : NULL;
+}
+
+int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int smooth)
 {
     if (!dialog)
         return -1;
@@ -689,30 +714,34 @@ int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int scroll)
         itemviews_h = dialog->listview_h - ITEMS_LISTVIEW_PADDING_T * 2;
         itemviews_wrap_h = dialog->listview_wrap_h - ITEMS_LISTVIEW_PADDING_T * 2;
         itemview_h = ITEMS_ITEMVIEW_HEIGHT;
-        scroll_y = 0 - itemview_h * focus_pos;          // 先顶部对齐
-        scroll_y += (itemviews_h / 2 - itemview_h / 2); // 再设置居中
+        scroll_y = 0 - itemview_h * focus_pos;               // 先顶部对齐
+        scroll_y += (itemviews_h - itemview_h) / 2; // 再设置居中
     }
 
     // 修正scroll_y
-    int max_scroll_y = 0;                                      // 顶部不能越进
+    int max_scroll_y = 0;                                               // 顶部不能越进
     int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
     if (scroll_y < min_scroll_y)
         scroll_y = min_scroll_y;
     if (scroll_y > max_scroll_y)
         scroll_y = max_scroll_y;
 
-    dialog->listview_target_y = scroll_y;
-    if (scroll)
+    if (dialog->listview_target_y != scroll_y)
     {
-        dialog->listview_scroll_step = (dialog->listview_target_y - dialog->listview_current_y) / 10;
-        if (dialog->listview_scroll_step < 0)
-            dialog->listview_scroll_step = 0 - dialog->listview_scroll_step;
-        if (dialog->listview_scroll_step < 1)
-            dialog->listview_scroll_step = 1;
-    }
-    else
-    {
-        dialog->listview_current_y = dialog->listview_target_y;
+        dialog->listview_target_y = scroll_y;
+
+        if (smooth)
+        {
+            dialog->listview_scroll_step = (dialog->listview_target_y - dialog->listview_current_y) / 10;
+            if (dialog->listview_scroll_step < 0)
+                dialog->listview_scroll_step = 0 - dialog->listview_scroll_step;
+            if (dialog->listview_scroll_step < 1)
+                dialog->listview_scroll_step = 1;
+        }
+        else
+        {
+            dialog->listview_current_y = dialog->listview_target_y;
+        }
     }
 
     if (dialog->category == TYPE_ALERT_DIALOG_CATEGORY_MESSAGE)
@@ -723,24 +752,9 @@ int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int scroll)
     return 0;
 }
 
-int AlertDialog_SetAutoFree(AlertDialog *dialog, int auto_free)
+int AlertDialog_GetFocusPos(AlertDialog *dialog)
 {
-    if (!dialog)
-        return -1;
-
-    dialog->dont_free = !auto_free;
-
-    return 0;
-}
-
-int AlertDialog_SetData(AlertDialog *dialog, void *data)
-{
-    if (!dialog)
-        return -1;
-
-    dialog->userdata = data;
-
-    return 0;
+    return dialog ? dialog->focus_pos : -1;
 }
 
 int AlertDialog_SetTitle(AlertDialog *dialog, const char *title)
@@ -953,17 +967,12 @@ int AlertDialog_SetNeutralButton(AlertDialog *dialog, const char *name, int (*on
     return 0;
 }
 
-int AlertDialog_SetFreeDataCallback(AlertDialog *dialog, void (*freeData)(void *data))
+int AlertDialog_SetFreeUserDataCallback(AlertDialog *dialog, void (*freeUserData)(void *data))
 {
     if (!dialog)
         return -1;
 
-    dialog->freeUserData = freeData;
+    dialog->freeUserData = freeUserData;
 
     return 0;
-}
-
-void *AlertDialog_GetData(AlertDialog *dialog)
-{
-    return dialog ? dialog->userdata : NULL;
 }

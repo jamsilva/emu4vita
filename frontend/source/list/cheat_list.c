@@ -49,7 +49,7 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
     int len, i;
     char *head = str;
     char *tail = str + strlen(str);
-    char *p, *p2;
+    char *p, *p2, *next;
 
     p2 = strchr(head, ';'); // 查找第一组: 名称和执行次数
     if (!p2)
@@ -133,34 +133,45 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
     for (i = 0; i < max_codes && p < tail; i++)
     {
         code = &value->codes[value->n_codes];
+        next = strchr(p, ';'); // 查找下一组
+        if (!next)
+            next = tail;
 
-        p2 = strchr(p, ','); // 查找分割符
-        if (!p2)             // 如果失败尝试读取下一组
+        code->address = StringToHexdecimal(p); // 十六进制address
+
+        p2 = strchr(p, ',');       // 查找value分割符
+        if (!p2 || p2 >= next - 1) // 如果失败，尝试读取下一组
             goto NEXT;
-        code->address = StringToHexdecimal(p); // 十六进制 address
-
         p = p2 + 1;
-        p2 = strchr(p, ','); // 查找分割符
-        if (!p2)
+        code->value = StringToHexdecimal(p); // 十六进制value
+
+        p2 = strchr(p, ',');       // 查找bytes分割符
+        if (!p2 || p2 >= next - 1) // 如果失败，尝试读取下一组
             goto NEXT;
-        code->value = StringToHexdecimal(p); // 十六进制 value
-
         p = p2 + 1;
-        p2 = strchr(p, ','); // 查找分割符
-        if (!p2)
-            goto NEXT;
-        code->bytes = strtoul(p, NULL, 10); // 十进制 bytes
+        code->bytes = StringToDecimal(p); // 十进制bytes
 
-        p = p2 + 1;
-        code->mask = StringToHexdecimal(p); // 十六进制 mask (最后一个参数不用查找分割符)
-        value->n_codes++;                   // 匹配成功，实际数量加1
+        p2 = strchr(p, ',');       // 查找mask分割符
+        if (!p2 || p2 >= next - 1) // 如果失败，按照字节使用默认的mask
+        {
+            if (code->bytes == 1) // 1字节
+                code->mask = 0xFF;
+            else if (code->bytes == 2) // 2字节
+                code->mask = 0xFFFF;
+            else if (code->bytes == 4) // 4字节
+                code->mask = 0xFFFFFFFF;
+        }
+        else
+        {
+            p = p2 + 1;
+            code->mask = StringToHexdecimal(p); // 十六进制mask
+        }
+
+        value->n_codes++; // 匹配成功，实际数量加1
 
     NEXT:
-        p2 = strchr(p, ';'); // 查找下一组代码
-        if (!p2)
-            break;
         // printf("  code_%d: address=0x%X, value=0x%X, bytes=%u, mask=0x%X\n", i, code->address, code->value, code->bytes, code->mask);
-        p = p2 + 1;
+        p = next + 1;
     }
 
     if (value->n_codes == 0) // 如果为空则释放

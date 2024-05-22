@@ -51,10 +51,11 @@ int GUI_UnlockDrawMutex();
 
 void GUI_RunMain();
 
-#include "layout/Layout.h"
-#include "gui_activity.h"
+#include "gui_view.h"
+#include "widget/widgets.h"
 #include "gui_window.h"
-#include "gui_toast.h"
 #include "window/windows.h"
+#include "gui_toast.h"
+#include "gui_activity.h"
 
 #endif
