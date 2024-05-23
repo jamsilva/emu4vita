@@ -134,10 +134,10 @@ static float icon_scroll_step = 0;
 
 static uint32_t icon_tint_color = ICON_TINT_COLOR;
 
-static uint32_t core_name_color = CORE_ITEMVIEW_NAME_COLOR;
-static uint32_t core_bg_color = CORE_ITEMVIEW_BG_COLOR;
-static uint32_t core_sel_color = CORE_ITEMVIEW_SEL_COLOR;
-static uint32_t core_border_color = CORE_ITEMVIEW_BORDER_COLOR;
+static uint32_t core_name_color = 0;
+static uint32_t core_bg_color = 0;
+static uint32_t core_sel_color = 0;
+static uint32_t core_border_color = 0;
 
 static WallpaperList wallpaper_list = {0};
 static int wallpaper_sel = 0;
@@ -238,10 +238,10 @@ static void initSoftwareEntriesLayout()
     for (i = 0; i < N_SOFTWARE_ENTRIES; i++)
     {
         IconLayout *layout = &software_entries[i].layout;
-        layout->selview_border_color = ICON_SELVIEW_BORDER_COLOR;
-        layout->selview_bg_color = ICON_SELVIEW_BG_COLOR;
-        layout->shortname_color = ICON_SHORT_NAME_COLOR;
-        layout->shortname_bg_color = ICON_SHORT_NAME_BG_COLOR;
+        layout->selview_border_color = COLOR_SET_ALPHA(ICON_SELVIEW_BORDER_COLOR, 0);
+        layout->selview_bg_color = COLOR_SET_ALPHA(ICON_SELVIEW_BG_COLOR, 0);
+        layout->shortname_color = COLOR_SET_ALPHA(ICON_SHORT_NAME_COLOR, 0);
+        layout->shortname_bg_color = COLOR_SET_ALPHA(ICON_SHORT_NAME_BG_COLOR, 0);
         layout->x = x;
         layout->y = y;
         layout->w = ICON_UNFOCUS_WIDTH;
