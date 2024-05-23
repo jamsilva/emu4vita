@@ -356,7 +356,7 @@ static int loadGameFromMemory(const char *path)
     return 0;
 }
 
-static int onAlertDialogLoadGameFailed(AlertDialog *dialog, int which)
+static int onLoadGameFailedDialogDismiss(AlertDialog *dialog, int which)
 {
     AlertDialog_Dismiss(dialog);
     if (BootGetMode() == BOOT_MODE_GAME)
@@ -413,7 +413,7 @@ int Emu_LoadGame()
         AlertDialog *dialog = AlertDialog_Create();
         AlertDialog_SetTitle(dialog, cur_lang[LANG_TIP]);
         AlertDialog_SetMessage(dialog, cur_lang[LANG_MESSAGE_START_GAME_FAILED]);
-        AlertDialog_SetNegativeButton(dialog, cur_lang[LANG_BACK], onAlertDialogLoadGameFailed);
+        AlertDialog_SetNegativeButton(dialog, cur_lang[LANG_BACK], onLoadGameFailedDialogDismiss);
         AlertDialog_Show(dialog);
         return -1;
     }
@@ -480,7 +480,7 @@ int Emu_UnloadGame()
         if (!game_reloading && misc_config.auto_save_load)
         { // Auto save state
             Emu_SaveState(-1);
-            Browser_RequestRefreshPreview(1);
+            Browser_RequestRefreshPreview();
         }
         retro_unload_game();
         retro_deinit();

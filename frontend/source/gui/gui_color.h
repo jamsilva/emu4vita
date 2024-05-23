@@ -25,5 +25,7 @@
 
 #define NOALPHA 0xFF
 #define COLOR_ALPHA(color, alpha) ((color & 0x00FFFFFF) | ((alpha & 0xFF) << 24))
+#define COLOR_GET_ALPHA(color) ((color >> 24) & 0xFF)
+#define COLOR_SET_ALPHA(color, alpha) ((color & 0x00FFFFFF) | ((alpha & 0xFF) << 24))
 
 #endif

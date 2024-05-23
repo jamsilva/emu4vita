@@ -11,7 +11,7 @@ int Browser_MakeCurrentFilePath(char *path);
 
 GUI_Texture *GetDefaultPreviewTexture();
 
-void Browser_RequestRefreshPreview(int urgent);
+void Browser_RequestRefreshPreview();
 int Browser_ChangeDirByFilePath(const char *path);
 int Browser_ChangeDirBySaveFile(const char *path);
 

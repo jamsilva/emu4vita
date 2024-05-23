@@ -341,6 +341,7 @@ int Emu_ApplyCheatOption()
 static int cheatThreadEntry(SceSize args, void *argp)
 {
     APP_LOG("[CHEAT] Cheat thread start run.\n");
+    uint64_t cur_micros, next_micros;
 
     while (cheat_run)
     {
@@ -353,7 +354,8 @@ static int cheatThreadEntry(SceSize args, void *argp)
             continue;
         }
 
-        uint64_t next_micros = sceKernelGetProcessTimeWide() + Emu_GetMicrosPerFrame();
+        next_micros = sceKernelGetProcessTimeWide() + Emu_GetMicrosPerFrame();
+
         if (cheat_wait > 0)
         {
             cheat_wait--;
@@ -367,7 +369,7 @@ static int cheatThreadEntry(SceSize args, void *argp)
     NEXT:
         sceKernelUnlockLwMutex(&cheat_mutex, 1);
 
-        uint64_t cur_micros = sceKernelGetProcessTimeWide();
+        cur_micros = sceKernelGetProcessTimeWide();
         if (cur_micros < next_micros)
             sceKernelDelayThread(next_micros - cur_micros);
     }

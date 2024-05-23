@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include <psp2/kernel/processmgr.h>
 #include <psp2/io/fcntl.h>
 
 #include "list/file_list.h"
@@ -47,23 +48,23 @@ GUI_Activity browser_activity = {
     NULL,                 // User data
 };
 
-enum OptionItemIndex
+enum ContextMenuIndex
 {
-    INDEX_OPTION_ITEM_LOAD_GAME,
-    INDEX_OPTION_ITEM_DELETE_GAME,
-    INDEX_OPTION_ITEM_DELETE_AUTO_SAVESTATE,
-    INDEX_OPTION_ITEM_DELETE_AUTO_SAVEFILE,
-    INDEX_OPTION_ITEM_DELETE_CACHE_FILES,
+    INDEX_CONTEXT_MENU_LOAD_GAME,
+    INDEX_CONTEXT_MENU_DELETE_GAME,
+    INDEX_CONTEXT_MENU_DELETE_AUTO_SAVESTATE,
+    INDEX_CONTEXT_MENU_DELETE_AUTO_SAVEFILE,
+    INDEX_CONTEXT_MENU_DELETE_CACHE_FILES,
 };
 
-static int option_items[] = {
+static int context_menu_items[] = {
     LANG_CONTEXT_MENU_START_GAME,
     LANG_CONTEXT_MENU_DELETE_GAME,
     LANG_CONTEXT_MENU_DELETE_AUTO_SAVESTATE,
     LANG_CONTEXT_MENU_DELETE_AUTO_SAVEFILE,
     LANG_CONTEXT_MENU_DELETE_CACHE_FILES,
 };
-#define N_OPTION_ITEMS (sizeof(option_items) / sizeof(int))
+#define N_CONTEXT_MENU_ITEMS (sizeof(context_menu_items) / sizeof(int))
 
 #define MAX_DIR_LEVELS 128
 
@@ -84,7 +85,11 @@ static int option_items[] = {
 #define FILE_TEXT_COLOR COLOR_GREEN
 
 #define PREVIEW_VIEW_PADDING 8
-#define PREVIEW_REFRESH_DELAY_FRAMES 6
+#define MAX_PREVIEW_TEXTURES 2
+
+// Thread
+static SceUID browser_thid = -1;
+static int browser_run = 0;
 
 // File list
 static LinkedList *file_list = NULL;
@@ -96,12 +101,44 @@ static int dir_level = 0;
 
 // Preview
 static int preview_need_refresh = 1;
-static int preview_refresh_delay_frames = 0;
+static int preview_refresh_wait = 0;
+static GUI_Texture *preview_textures[MAX_PREVIEW_TEXTURES] = {0};
+static int preview_texture_front = 0;
+static int preview_texture_back = 1;
+static uint32_t preview_texture_front_color = 0x00FFFFFF;
+static uint32_t preview_texture_back_color = 0x00FFFFFF;
 
+// Layout
 static Layout *browser_layout = NULL;
 static TextView *path_textview = NULL;
 static ListView *file_listview = NULL;
 static ImageView *preview_imageview = NULL;
+
+static uint32_t getGradualColor(uint32_t cur_color, int target_alpha, int step_alpha)
+{
+    int cur_alpha = COLOR_GET_ALPHA(cur_color);
+
+    if (cur_alpha == target_alpha)
+        return cur_color;
+
+    if (step_alpha < 1)
+        step_alpha = 1;
+
+    if (cur_alpha < target_alpha)
+    {
+        cur_alpha += step_alpha;
+        if (cur_alpha > target_alpha)
+            cur_alpha = target_alpha;
+    }
+    else if (cur_alpha > target_alpha)
+    {
+        cur_alpha -= step_alpha;
+        if (cur_alpha < target_alpha)
+            cur_alpha = target_alpha;
+    }
+
+    return COLOR_SET_ALPHA(cur_color, cur_alpha);
+}
 
 static int onGetFileListLength(void *list)
 {
@@ -280,7 +317,7 @@ GUI_Texture *GetDefaultPreviewTexture()
     return texture;
 }
 
-static void updatePreviewImageView()
+static void updatePreviewImageView(GUI_Texture *texture)
 {
     switch (app_config.preview_style)
     {
@@ -295,10 +332,12 @@ static void updatePreviewImageView()
         ImageViewSetScaleType(preview_imageview, TYPE_IMAGE_SCALE_FIT_CENTER_INSIDE);
         break;
     }
+
+    ImageViewSetTexture(preview_imageview, texture);
     ImageViewMeasure(preview_imageview);
 }
 
-static void updatePreview()
+static GUI_Texture *getPreviewTexture()
 {
     GUI_Texture *texture = NULL;
 
@@ -322,66 +361,7 @@ static void updatePreview()
         }
     }
 
-    ImageViewSetTexture(preview_imageview, texture);
-    updatePreviewImageView();
-}
-
-static void checkPreviewUpdate()
-{
-    if (preview_need_refresh)
-    {
-        // 销毁旧预览图的texture
-        GUI_Texture *texture = (GUI_Texture *)ImageViewGetTexture(preview_imageview);
-        if (texture)
-        {
-            ImageViewSetTexture(preview_imageview, NULL);
-            GUI_DestroyTexture(texture);
-        }
-
-        if (preview_refresh_delay_frames > 0)
-        {
-            preview_refresh_delay_frames--;
-        }
-        else
-        {
-            updatePreview();
-            preview_need_refresh = 0;
-        }
-    }
-}
-
-static void onFileListPosChanged()
-{
-    static int old_dir_level = -1;
-    static int old_focus_pos = -1;
-
-    int focus_pos = ListViewGetFocusPos(file_listview);
-
-    if (old_dir_level != dir_level || old_focus_pos != focus_pos)
-    {
-        Browser_RequestRefreshPreview(0);
-        Setting_SetStateSelectId(0);
-    }
-
-    if (CurrentPathIsGame())
-    {
-        button_instructions[1].instruction = LANG_START_GAME;
-        button_instructions[2].visibility = 1;
-    }
-    else
-    {
-        button_instructions[1].instruction = LANG_OPEN_DIR;
-        button_instructions[2].visibility = 0;
-    }
-
-    old_dir_level = dir_level;
-    old_focus_pos = focus_pos;
-}
-
-static void moveFileListPos(int type)
-{
-    ListViewMoveFocusPos(file_listview, type, 1);
-    onFileListPosChanged();
+    return texture;
 }
 
 static int incrementDirLevels(int pos)
@@ -435,7 +415,7 @@ DIR_UP_RETURN:
     return focus_pos_saves[dir_level];
 }
 
-static int getPosByName(const char *name)
+static int getFileListPosByName(const char *name)
 {
     int length = LinkedListGetLength(file_list);
     int pos = FileListGetNumberByName(file_list, name);
@@ -472,7 +452,7 @@ static int refreshFileList(int pos, int update_view)
         ListViewRefreshtList(file_listview);
         ListViewMeasure(file_listview);
         ListViewSetFocusPos(file_listview, focus_pos, 0);
-        onFileListPosChanged();
+        Browser_RequestRefreshPreview();
     }
 
     return ret;
@@ -511,7 +491,7 @@ static int changeToDir(char *lastdir)
             lastdir[i] = ch2;
 
             refreshFileList(0, 0);
-            fcous_pos = getPosByName(p + 1);
+            fcous_pos = getFileListPosByName(p + 1);
 
             strcpy(ls_data->path, lastdir);
 
@@ -567,7 +547,7 @@ static void startGame(LinkedListEntry *entry)
     Emu_StartGame(&info);
 }
 
-static int onAlertDialogDeleteGame(AlertDialog *dialog, int which)
+static int onDeleteGameClick(AlertDialog *dialog, int which)
 {
     char path[MAX_PATH_LENGTH];
     if (MakeCurrentGamePath(path) < 0)
@@ -582,7 +562,7 @@ static int onAlertDialogDeleteGame(AlertDialog *dialog, int which)
     sceIoRemove(path);
 #endif
     refreshFileList(ListViewGetFocusPos(file_listview), 1);
-    Browser_RequestRefreshPreview(1);
+    Browser_RequestRefreshPreview();
 
     if (dialog)
     {
@@ -594,10 +574,10 @@ static int onAlertDialogDeleteGame(AlertDialog *dialog, int which)
     return 0;
 }
 
-static int onAlertDialogDeleteAutoState(AlertDialog *dialog, int which)
+static int onDeleteAutoSavestateClick(AlertDialog *dialog, int which)
 {
     Emu_DeleteState(-1);
-    Browser_RequestRefreshPreview(1);
+    Browser_RequestRefreshPreview();
 
     if (dialog)
     {
@@ -609,7 +589,7 @@ static int onAlertDialogDeleteAutoState(AlertDialog *dialog, int which)
     return 0;
 }
 
-static int onAlertDialogDeleteAutoSrm(AlertDialog *dialog, int which)
+static int onDeleteAutoSavefileClick(AlertDialog *dialog, int which)
 {
     Emu_DeleteSram();
 
@@ -623,7 +603,7 @@ static int onAlertDialogDeleteAutoSrm(AlertDialog *dialog, int which)
     return 0;
 }
 
-static int onAlertDialogDeleteCacheFiles(AlertDialog *dialog, int which)
+static int onDeleteCacheFilesClick(AlertDialog *dialog, int which)
 {
 #if defined(WANT_ARCHIVE_ROM)
     char path[MAX_PATH_LENGTH];
@@ -641,7 +621,7 @@ static int onAlertDialogDeleteCacheFiles(AlertDialog *dialog, int which)
     return 0;
 }
 
-static int onOptionMenuAlertDialogPositiveClick(AlertDialog *dialog, int which)
+static int onContextMenuItemClick(AlertDialog *dialog, int which)
 {
     if (!dialog)
         return -1;
@@ -650,7 +630,7 @@ static int onOptionMenuAlertDialogPositiveClick(AlertDialog *dialog, int which)
 
     switch (which)
     {
-    case INDEX_OPTION_ITEM_LOAD_GAME:
+    case INDEX_CONTEXT_MENU_LOAD_GAME:
     {
         LinkedListEntry *entry = LinkedListFindByNum(file_list, focus_pos);
         FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
@@ -661,56 +641,56 @@ static int onOptionMenuAlertDialogPositiveClick(AlertDialog *dialog, int which)
         }
         break;
     }
-    case INDEX_OPTION_ITEM_DELETE_GAME:
+    case INDEX_CONTEXT_MENU_DELETE_GAME:
     {
         if (CurrentPathIsGame())
         {
             AlertDialog *ask_dialog = AlertDialog_Create();
             AlertDialog_SetTitle(ask_dialog, cur_lang[LANG_TIP]);
             AlertDialog_SetMessage(ask_dialog, cur_lang[LANG_MESSAGE_ASK_DELETE_GAME]);
-            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onAlertDialogDeleteGame);
+            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onDeleteGameClick);
             AlertDialog_SetNegativeButton(ask_dialog, cur_lang[LANG_CANCEL], AlertDialog_OnClickDismiss);
             AlertDialog_SetUserData(ask_dialog, dialog);
             AlertDialog_Show(ask_dialog);
         }
         break;
     }
-    case INDEX_OPTION_ITEM_DELETE_AUTO_SAVESTATE:
+    case INDEX_CONTEXT_MENU_DELETE_AUTO_SAVESTATE:
     {
         if (CurrentPathIsGame())
         {
             AlertDialog *ask_dialog = AlertDialog_Create();
             AlertDialog_SetTitle(ask_dialog, cur_lang[LANG_TIP]);
             AlertDialog_SetMessage(ask_dialog, cur_lang[LANG_MESSAGE_ASK_DELETE_AUTO_STATE]);
-            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onAlertDialogDeleteAutoState);
+            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onDeleteAutoSavestateClick);
             AlertDialog_SetNegativeButton(ask_dialog, cur_lang[LANG_CANCEL], AlertDialog_OnClickDismiss);
             AlertDialog_SetUserData(ask_dialog, dialog);
             AlertDialog_Show(ask_dialog);
         }
         break;
     }
-    case INDEX_OPTION_ITEM_DELETE_AUTO_SAVEFILE:
+    case INDEX_CONTEXT_MENU_DELETE_AUTO_SAVEFILE:
     {
         if (CurrentPathIsGame())
         {
             AlertDialog *ask_dialog = AlertDialog_Create();
             AlertDialog_SetTitle(ask_dialog, cur_lang[LANG_TIP]);
             AlertDialog_SetMessage(ask_dialog, cur_lang[LANG_MESSAGE_ASK_DELETE_AUTO_SAVEFILE]);
-            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onAlertDialogDeleteAutoSrm);
+            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onDeleteAutoSavefileClick);
             AlertDialog_SetNegativeButton(ask_dialog, cur_lang[LANG_CANCEL], AlertDialog_OnClickDismiss);
             AlertDialog_SetUserData(ask_dialog, dialog);
             AlertDialog_Show(ask_dialog);
         }
         break;
     }
-    case INDEX_OPTION_ITEM_DELETE_CACHE_FILES:
+    case INDEX_CONTEXT_MENU_DELETE_CACHE_FILES:
     {
         if (CurrentPathIsGame())
         {
             AlertDialog *ask_dialog = AlertDialog_Create();
             AlertDialog_SetTitle(ask_dialog, cur_lang[LANG_TIP]);
             AlertDialog_SetMessage(ask_dialog, cur_lang[LANG_MESSAGE_ASK_DELETE_CACHE_FILES]);
-            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onAlertDialogDeleteCacheFiles);
+            AlertDialog_SetPositiveButton(ask_dialog, cur_lang[LANG_CONFIRM], onDeleteCacheFilesClick);
             AlertDialog_SetNegativeButton(ask_dialog, cur_lang[LANG_CANCEL], AlertDialog_OnClickDismiss);
             AlertDialog_SetUserData(ask_dialog, dialog);
             AlertDialog_Show(ask_dialog);
@@ -724,7 +704,7 @@ static int onOptionMenuAlertDialogPositiveClick(AlertDialog *dialog, int which)
     return 0;
 }
 
-static void openOptionMenu()
+static void openContextMenu()
 {
     int focus_pos = ListViewGetFocusPos(file_listview);
     LinkedListEntry *entry = LinkedListFindByNum(file_list, focus_pos);
@@ -734,14 +714,125 @@ static void openOptionMenu()
 
     AlertDialog *dialog = AlertDialog_Create();
     AlertDialog_SetTitle(dialog, cur_lang[LANG_MENU]);
-    int n_items = N_OPTION_ITEMS;
-    const char **items = GetStringArrayByLangArray(option_items, n_items);
+    int n_items = N_CONTEXT_MENU_ITEMS;
+    const char **items = GetStringArrayByLangArray(context_menu_items, n_items);
     AlertDialog_SetItems(dialog, (const char *const *)items, n_items);
-    AlertDialog_SetPositiveButton(dialog, cur_lang[LANG_CONFIRM], onOptionMenuAlertDialogPositiveClick);
+    AlertDialog_SetPositiveButton(dialog, cur_lang[LANG_CONFIRM], onContextMenuItemClick);
     AlertDialog_SetNegativeButton(dialog, cur_lang[LANG_CANCEL], AlertDialog_OnClickDismiss);
     AlertDialog_Show(dialog);
     if (items)
         free(items);
+}
+
+static int browserThreadEntry(SceSize args, void *argp)
+{
+    int old_dir_level = -1;
+    int old_focus_pos = -1;
+    int focus_pos = 0;
+    int focus_changed = 0;
+    GUI_Texture *texture = NULL;
+
+    while (browser_run)
+    {
+        focus_pos = ListViewGetFocusPos(file_listview);
+        focus_changed = (old_dir_level != dir_level || old_focus_pos != focus_pos);
+
+        if (preview_refresh_wait || (!preview_need_refresh && !focus_changed))
+        {
+            sceKernelDelayThread(1000);
+            continue;
+        }
+
+        GUI_LockDrawMutex();
+
+        preview_need_refresh = 0;
+        old_dir_level = dir_level;
+        old_focus_pos = focus_pos;
+
+        if (preview_textures[preview_texture_front])
+        {
+            preview_texture_back = preview_texture_front;
+            preview_texture_back_color = preview_texture_front_color;
+            preview_texture_front = (preview_texture_front + 1) % MAX_PREVIEW_TEXTURES;
+            preview_texture_front_color = 0x00FFFFFF;
+            if (preview_textures[preview_texture_front])
+            {
+                GUI_DestroyTexture(preview_textures[preview_texture_front]);
+                preview_textures[preview_texture_front] = NULL;
+            }
+        }
+
+        if (focus_changed)
+            Setting_SetStateSelectId(0);
+
+        if (CurrentPathIsGame())
+        {
+            button_instructions[1].instruction = LANG_START_GAME;
+            button_instructions[2].visibility = 1;
+        }
+        else
+        {
+            button_instructions[1].instruction = LANG_OPEN_DIR;
+            button_instructions[2].visibility = 0;
+        }
+
+        GUI_UnlockDrawMutex();
+
+        texture = getPreviewTexture();
+        if (texture)
+        {
+            GUI_LockDrawMutex();
+            preview_textures[preview_texture_front] = texture;
+            updatePreviewImageView(preview_textures[preview_texture_front]);
+            GUI_UnlockDrawMutex();
+        }
+    }
+
+    int i;
+    GUI_LockDrawMutex();
+    for (i = 0; i < MAX_PREVIEW_TEXTURES; i++)
+    {
+        GUI_DestroyTexture(preview_textures[i]);
+        preview_textures[i] = NULL;
+    }
+    GUI_UnlockDrawMutex();
+
+    sceKernelExitThread(0);
+    return 0;
+}
+
+static int startBrowserThread()
+{
+    int ret = 0;
+
+    if (browser_thid < 0)
+        ret = browser_thid = sceKernelCreateThread("browser_thread", browserThreadEntry, 0x10000100, 0x40000, 0, 0, NULL);
+    if (browser_thid >= 0)
+    {
+        browser_run = 1;
+        ret = sceKernelStartThread(browser_thid, 0, NULL);
+        if (ret < 0)
+        {
+            browser_run = 0;
+            sceKernelDeleteThread(browser_thid);
+            browser_thid = -1;
+        }
+    }
+
+    return ret;
+}
+
+static int finishBrowserThread()
+{
+    browser_run = 0;
+    if (browser_thid >= 0)
+    {
+        sceKernelWaitThreadEnd(browser_thid, NULL, NULL);
+        sceKernelDeleteThread(browser_thid);
+        browser_thid = -1;
+    }
+
+    return 0;
 }
 
 static void onFileListViewItemClick(ListView *listView, void *itemView, int id)
@@ -771,6 +862,7 @@ static int onStartActivity(GUI_Activity *activity)
     if (!file_list)
         return -1;
 
+    // 创建Activity视图
     createContentView();
 
     // 跳转到最后游玩的游戏位置
@@ -782,11 +874,15 @@ static int onStartActivity(GUI_Activity *activity)
         refreshFileList(0, 1);
     }
 
+    // 创建线程
+    startBrowserThread();
+
     return 0;
 }
 
 static int onFinishActivity(GUI_Activity *activity)
 {
+    finishBrowserThread();
     destroyContentView();
     LinkedListDestroy(file_list);
     file_list = NULL;
@@ -795,10 +891,27 @@ static int onFinishActivity(GUI_Activity *activity)
 
 static int onBeforeDrawActivity(GUI_Activity *activity)
 {
+    GUI_LockDrawMutex();
+
     if (!browser_activity.wallpaper)
         browser_activity.wallpaper = GUI_GetImage(ID_GUI_IMAGE_WALLPAPER);
 
-    checkPreviewUpdate();
+    const GUI_Texture *cur_preview_tex = ImageViewGetTexture(preview_imageview);
+    if (cur_preview_tex)
+    {
+        if (cur_preview_tex == preview_textures[preview_texture_back] && preview_texture_back_color != 0x00FFFFFF)
+        {
+            preview_texture_back_color = getGradualColor(preview_texture_back_color, 0, 0xFF / 10);
+            ImageViewSetTintColor(preview_imageview, preview_texture_back_color);
+        }
+        else if (cur_preview_tex == preview_textures[preview_texture_front] && preview_texture_front_color != 0xFFFFFFFF)
+        {
+            preview_texture_front_color = getGradualColor(preview_texture_front_color, 0xFF, 0xFF / 10);
+            ImageViewSetTintColor(preview_imageview, preview_texture_front_color);
+        }
+    }
+
+    GUI_UnlockDrawMutex();
 
     return 0;
 }
@@ -813,23 +926,23 @@ static int onCtrlActivity(GUI_Activity *activity)
 {
     if (hold_pad[PAD_UP] || hold2_pad[PAD_LEFT_ANALOG_UP])
     {
-        moveFileListPos(TYPE_MOVE_UP);
+        ListViewMoveFocusPos(file_listview, TYPE_MOVE_UP, 1);
     }
     else if (hold_pad[PAD_DOWN] || hold2_pad[PAD_LEFT_ANALOG_DOWN])
     {
-        moveFileListPos(TYPE_MOVE_DOWN);
+        ListViewMoveFocusPos(file_listview, TYPE_MOVE_DOWN, 1);
     }
     else if (hold_pad[PAD_LEFT])
     {
-        moveFileListPos(TYPE_MOVE_LEFT);
+        ListViewMoveFocusPos(file_listview, TYPE_MOVE_LEFT, 1);
     }
     else if (hold_pad[PAD_RIGHT])
     {
-        moveFileListPos(TYPE_MOVE_RIGHT);
+        ListViewMoveFocusPos(file_listview, TYPE_MOVE_RIGHT, 1);
     }
     else if (released_pad[PAD_Y])
     {
-        openOptionMenu();
+        openContextMenu();
     }
     else if (released_pad[PAD_CANCEL])
     {
@@ -856,38 +969,34 @@ static int onCtrlActivity(GUI_Activity *activity)
     return 0;
 }
 
-void Browser_RequestRefreshPreview(int urgent)
+void Browser_RequestRefreshPreview()
 {
-    if (urgent) // 立即更新
-        preview_refresh_delay_frames = 0;
-    else
-        preview_refresh_delay_frames = PREVIEW_REFRESH_DELAY_FRAMES;
-
     preview_need_refresh = 1;
 }
 
 int Browser_ChangeDirByFilePath(const char *path)
 {
-    int ret;
+    int ret = 0;
+    preview_refresh_wait = 1;
 
     char lastdir[MAX_PATH_LENGTH];
-    ret = MakeParentDir(lastdir, path, MAX_PATH_LENGTH);
-    if (ret < 0)
-        return ret;
+    if (MakeParentDir(lastdir, path, MAX_PATH_LENGTH) < 0)
+        goto FAILED;
 
-    ret = changeToDir(lastdir);
-    if (ret < 0)
-        return ret;
+    if (changeToDir(lastdir) < 0)
+        goto FAILED;
 
     char name[MAX_NAME_LENGTH];
-    ret = MakeFileName(name, path, MAX_NAME_LENGTH);
-    if (ret >= 0)
-    {
-        ListViewSetFocusPos(file_listview, getPosByName(name), 1);
-        onFileListPosChanged();
-    }
+    if (MakeFileName(name, path, MAX_NAME_LENGTH) >= 0)
+        ListViewSetFocusPos(file_listview, getFileListPosByName(name), 1);
 
-    return 0;
+END:
+    preview_refresh_wait = 0;
+    return ret;
+
+FAILED:
+    ret = -1;
+    goto END;
 }
 
 int Browser_ChangeDirBySaveFile(const char *path)

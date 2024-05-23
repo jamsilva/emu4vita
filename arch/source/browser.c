@@ -134,10 +134,10 @@ static float icon_scroll_step = 0;
 
 static uint32_t icon_tint_color = ICON_TINT_COLOR;
 
-static uint32_t core_name_color = 0;
-static uint32_t core_bg_color = 0;
-static uint32_t core_sel_color = 0;
-static uint32_t core_border_color = 0;
+static uint32_t core_name_color = CORE_ITEMVIEW_NAME_COLOR;
+static uint32_t core_bg_color = CORE_ITEMVIEW_BG_COLOR;
+static uint32_t core_sel_color = CORE_ITEMVIEW_SEL_COLOR;
+static uint32_t core_border_color = CORE_ITEMVIEW_BORDER_COLOR;
 
 static WallpaperList wallpaper_list = {0};
 static int wallpaper_sel = 0;
@@ -152,28 +152,30 @@ static void makeIconPath(char *path, char *name)
     snprintf(path, MAX_PATH_LENGTH, "%s/%s/icon0.png", CORE_DATA_DIR, name);
 }
 
-static uint32_t makeAlphaColor(uint32_t cur, uint32_t target, float alpha_step)
+static uint32_t getGradualColor(uint32_t cur_color, int target_alpha, int step_alpha)
 {
-    int cur_alpha = COLOR_GET_ALPHA(cur);
-    int target_alpha = COLOR_GET_ALPHA(target);
+    int cur_alpha = COLOR_GET_ALPHA(cur_color);
 
-    if (alpha_step < 1)
-        alpha_step = 1;
+    if (cur_alpha == target_alpha)
+        return cur_color;
+
+    if (step_alpha < 1)
+        step_alpha = 1;
 
     if (cur_alpha < target_alpha)
     {
-        cur_alpha += alpha_step;
+        cur_alpha += step_alpha;
         if (cur_alpha > target_alpha)
             cur_alpha = target_alpha;
     }
     else if (cur_alpha > target_alpha)
     {
-        cur_alpha -= alpha_step;
+        cur_alpha -= step_alpha;
         if (cur_alpha < target_alpha)
             cur_alpha = target_alpha;
     }
 
-    return COLOR_SET_ALPHA(target, cur_alpha);
+    return COLOR_SET_ALPHA(cur_color, cur_alpha);
 }
 
 static void setIconTexture(SoftwareEntry *entry, vita2d_texture *texture)
@@ -211,9 +213,9 @@ static void refreshIconScroll()
         icon_target_sx = icon_focus_x - (setting_config.software_pos * (ICON_UNFOCUS_WIDTH + ICON_UNFOCUS_MARGIN) - ICON_UNFOCUS_MARGIN + ICON_FOCUS_MARGIN);
 
     if (icon_target_sx > icon_current_sx)
-        icon_scroll_step = (float)(icon_target_sx - icon_current_sx) / (float)MAX_ICON_STEP_COUNT;
+        icon_scroll_step = (float)(icon_target_sx - icon_current_sx) / MAX_ICON_STEP_COUNT;
     else
-        icon_scroll_step = (float)(icon_current_sx - icon_target_sx) / (float)MAX_ICON_STEP_COUNT;
+        icon_scroll_step = (float)(icon_current_sx - icon_target_sx) / MAX_ICON_STEP_COUNT;
 }
 
 static void initSoftwareEntriesLayout()
@@ -236,9 +238,10 @@ static void initSoftwareEntriesLayout()
     for (i = 0; i < N_SOFTWARE_ENTRIES; i++)
     {
         IconLayout *layout = &software_entries[i].layout;
-        layout->selview_border_color = 0;
-        layout->selview_bg_color = 0;
-        layout->shortname_color = 0;
+        layout->selview_border_color = ICON_SELVIEW_BORDER_COLOR;
+        layout->selview_bg_color = ICON_SELVIEW_BG_COLOR;
+        layout->shortname_color = ICON_SHORT_NAME_COLOR;
+        layout->shortname_bg_color = ICON_SHORT_NAME_BG_COLOR;
         layout->x = x;
         layout->y = y;
         layout->w = ICON_UNFOCUS_WIDTH;
@@ -269,12 +272,12 @@ static void updateSoftwareEntriesLayout()
     float real_scroll_step = icon_current_sx - old_current_sx;
 
     int target_w, target_h;
-    float w_scale_step = (float)(ICON_FOCUS_WIDTH - ICON_UNFOCUS_WIDTH) / (float)MAX_ICON_STEP_COUNT;
-    float h_scale_step = (float)(ICON_FOCUS_HIEGHT - ICON_UNFOCUS_HIEGHT) / (float)MAX_ICON_STEP_COUNT;
+    float w_scale_step = (float)(ICON_FOCUS_WIDTH - ICON_UNFOCUS_WIDTH) / MAX_ICON_STEP_COUNT;
+    float h_scale_step = (float)(ICON_FOCUS_HIEGHT - ICON_UNFOCUS_HIEGHT) / MAX_ICON_STEP_COUNT;
 
     float x = icon_current_sx;
     float y = icon_current_sy;
-    float x_scroll_step2 = w_scale_step + (float)(ICON_FOCUS_MARGIN - ICON_UNFOCUS_MARGIN) / (float)MAX_ICON_STEP_COUNT;
+    float x_scroll_step2 = w_scale_step + (float)(ICON_FOCUS_MARGIN - ICON_UNFOCUS_MARGIN) / MAX_ICON_STEP_COUNT;
 
     int i;
     for (i = 0; i < N_SOFTWARE_ENTRIES; i++)
@@ -290,23 +293,23 @@ static void updateSoftwareEntriesLayout()
             target_h = ICON_FOCUS_HIEGHT;
 
             if (layout->h == ICON_FOCUS_HIEGHT)
-                layout->shortname_color = makeAlphaColor(layout->shortname_color, ICON_SHORT_NAME_COLOR, COLOR_GET_ALPHA(ICON_SHORT_NAME_COLOR) / (float)MAX_ICON_STEP_COUNT);
-            layout->shortname_bg_color = makeAlphaColor(layout->shortname_bg_color, ICON_SHORT_NAME_BG_COLOR, COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR) / (float)MAX_ICON_STEP_COUNT);
-            layout->selview_bg_color = makeAlphaColor(layout->selview_bg_color, ICON_SELVIEW_BG_COLOR, COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR) / (float)MAX_ICON_STEP_COUNT);
+                layout->shortname_color = getGradualColor(layout->shortname_color, COLOR_GET_ALPHA(ICON_SHORT_NAME_COLOR), COLOR_GET_ALPHA(ICON_SHORT_NAME_COLOR) / MAX_ICON_STEP_COUNT);
+            layout->shortname_bg_color = getGradualColor(layout->shortname_bg_color, COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR), COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR) / MAX_ICON_STEP_COUNT);
+            layout->selview_bg_color = getGradualColor(layout->selview_bg_color, COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR), COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR) / MAX_ICON_STEP_COUNT);
             if (!core_entries_open)
-                layout->selview_border_color = makeAlphaColor(layout->selview_border_color, ICON_SELVIEW_BORDER_COLOR, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / (float)MAX_BORDER_COLOR_STEP_COUNT);
+                layout->selview_border_color = getGradualColor(layout->selview_border_color, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR), COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / MAX_BORDER_COLOR_STEP_COUNT);
             else
-                layout->selview_border_color = makeAlphaColor(layout->selview_border_color, COLOR_SET_ALPHA(ICON_SELVIEW_BORDER_COLOR, 0), COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / (float)MAX_ICON_STEP_COUNT);
+                layout->selview_border_color = getGradualColor(layout->selview_border_color, 0, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / MAX_ICON_STEP_COUNT);
         }
         else
         {
             target_w = ICON_UNFOCUS_WIDTH;
             target_h = ICON_UNFOCUS_HIEGHT;
 
-            layout->shortname_color = 0;
-            layout->shortname_bg_color = makeAlphaColor(layout->shortname_bg_color, COLOR_SET_ALPHA(ICON_SHORT_NAME_BG_COLOR, 0), COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR) / (float)MAX_ICON_STEP_COUNT);
-            layout->selview_bg_color = makeAlphaColor(layout->selview_bg_color, COLOR_SET_ALPHA(ICON_SELVIEW_BG_COLOR, 0), COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR) / (float)MAX_ICON_STEP_COUNT);
-            layout->selview_border_color = makeAlphaColor(layout->selview_border_color, COLOR_SET_ALPHA(ICON_SELVIEW_BORDER_COLOR, 0), COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / (float)MAX_BORDER_COLOR_STEP_COUNT);
+            layout->shortname_color = COLOR_SET_ALPHA(ICON_SHORT_NAME_COLOR, 0);
+            layout->shortname_bg_color = getGradualColor(layout->shortname_bg_color, 0, COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR) / MAX_ICON_STEP_COUNT);
+            layout->selview_bg_color = getGradualColor(layout->selview_bg_color, 0, COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR) / MAX_ICON_STEP_COUNT);
+            layout->selview_border_color = getGradualColor(layout->selview_border_color, 0, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / MAX_BORDER_COLOR_STEP_COUNT);
         }
 
         // Scale icon width
@@ -365,12 +368,12 @@ static void updateSoftwareEntriesLayout()
     if (core_entries_open)
     {
         // 图标逐渐不见
-        icon_tint_color = makeAlphaColor(icon_tint_color, COLOR_SET_ALPHA(ICON_TINT_COLOR, 0), COLOR_GET_ALPHA(ICON_TINT_COLOR) / (float)MAX_ICON_STEP_COUNT);
+        icon_tint_color = getGradualColor(icon_tint_color, 0, COLOR_GET_ALPHA(ICON_TINT_COLOR) / MAX_ICON_STEP_COUNT);
     }
     else
     {
         // 图标逐渐可见
-        icon_tint_color = makeAlphaColor(icon_tint_color, ICON_TINT_COLOR, COLOR_GET_ALPHA(ICON_TINT_COLOR) / (float)MAX_ICON_STEP_COUNT);
+        icon_tint_color = getGradualColor(icon_tint_color, COLOR_GET_ALPHA(ICON_TINT_COLOR), COLOR_GET_ALPHA(ICON_TINT_COLOR) / MAX_ICON_STEP_COUNT);
     }
 }
 
@@ -403,18 +406,18 @@ static void updateCoreEntriesLayout()
 {
     if (core_entries_open)
     {
-        // 核心列表文字和背景颜色渐变
-        core_name_color = makeAlphaColor(core_name_color, CORE_ITEMVIEW_NAME_COLOR, COLOR_GET_ALPHA(CORE_ITEMVIEW_NAME_COLOR) / (float)MAX_ICON_STEP_COUNT);
-        core_bg_color = makeAlphaColor(core_bg_color, CORE_ITEMVIEW_BG_COLOR, COLOR_GET_ALPHA(CORE_ITEMVIEW_BG_COLOR) / (float)MAX_ICON_STEP_COUNT);
-        core_sel_color = makeAlphaColor(core_sel_color, CORE_ITEMVIEW_SEL_COLOR, COLOR_GET_ALPHA(CORE_ITEMVIEW_SEL_COLOR) / (float)MAX_ICON_STEP_COUNT);
-        core_border_color = makeAlphaColor(core_border_color, CORE_ITEMVIEW_BORDER_COLOR, COLOR_GET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR) / (float)MAX_ICON_STEP_COUNT);
+        // 核心列表文字和背景逐渐可见
+        core_name_color = getGradualColor(core_name_color, COLOR_GET_ALPHA(CORE_ITEMVIEW_NAME_COLOR), COLOR_GET_ALPHA(CORE_ITEMVIEW_NAME_COLOR) / MAX_ICON_STEP_COUNT);
+        core_bg_color = getGradualColor(core_bg_color, COLOR_GET_ALPHA(CORE_ITEMVIEW_BG_COLOR), COLOR_GET_ALPHA(CORE_ITEMVIEW_BG_COLOR) / MAX_ICON_STEP_COUNT);
+        core_sel_color = getGradualColor(core_sel_color, COLOR_GET_ALPHA(CORE_ITEMVIEW_SEL_COLOR), COLOR_GET_ALPHA(CORE_ITEMVIEW_SEL_COLOR) / MAX_ICON_STEP_COUNT);
+        core_border_color = getGradualColor(core_border_color, COLOR_GET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR), COLOR_GET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR) / MAX_ICON_STEP_COUNT);
     }
     else
-    { // 核心列表文字和背景颜色渐变
-        core_name_color = makeAlphaColor(core_name_color, COLOR_SET_ALPHA(CORE_ITEMVIEW_NAME_COLOR, 0), COLOR_GET_ALPHA(CORE_ITEMVIEW_NAME_COLOR) / (float)MAX_ICON_STEP_COUNT);
-        core_bg_color = makeAlphaColor(core_bg_color, COLOR_SET_ALPHA(CORE_ITEMVIEW_BG_COLOR, 0), COLOR_GET_ALPHA(CORE_ITEMVIEW_BG_COLOR) / (float)MAX_ICON_STEP_COUNT);
-        core_sel_color = makeAlphaColor(core_sel_color, COLOR_SET_ALPHA(CORE_ITEMVIEW_SEL_COLOR, 0), COLOR_GET_ALPHA(CORE_ITEMVIEW_SEL_COLOR) / (float)MAX_ICON_STEP_COUNT);
-        core_border_color = makeAlphaColor(core_border_color, COLOR_SET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR, 0), COLOR_GET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR) / (float)MAX_ICON_STEP_COUNT);
+    { // 核心列表文字和背景逐渐不见
+        core_name_color = getGradualColor(core_name_color, 0, COLOR_GET_ALPHA(CORE_ITEMVIEW_NAME_COLOR) / MAX_ICON_STEP_COUNT);
+        core_bg_color = getGradualColor(core_bg_color, 0, COLOR_GET_ALPHA(CORE_ITEMVIEW_BG_COLOR) / MAX_ICON_STEP_COUNT);
+        core_sel_color = getGradualColor(core_sel_color, 0, COLOR_GET_ALPHA(CORE_ITEMVIEW_SEL_COLOR) / MAX_ICON_STEP_COUNT);
+        core_border_color = getGradualColor(core_border_color, 0, COLOR_GET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR) / MAX_ICON_STEP_COUNT);
     }
 }
 
@@ -449,14 +452,14 @@ static void openCoreEntries()
 
     icon_target_sx -= x_scroll_size;
     if (icon_target_sx > icon_current_sx)
-        icon_scroll_step = (float)(icon_target_sx - icon_current_sx) / (float)MAX_ICON_STEP_COUNT;
+        icon_scroll_step = (float)(icon_target_sx - icon_current_sx) / MAX_ICON_STEP_COUNT;
     else
-        icon_scroll_step = (float)(icon_current_sx - icon_target_sx) / (float)MAX_ICON_STEP_COUNT;
+        icon_scroll_step = (float)(icon_current_sx - icon_target_sx) / MAX_ICON_STEP_COUNT;
 
-    core_name_color = 0;
-    core_bg_color = 0;
-    core_sel_color = 0;
-    core_border_color = 0;
+    core_name_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_NAME_COLOR, 0);
+    core_bg_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_BG_COLOR, 0);
+    core_sel_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_SEL_COLOR, 0);
+    core_border_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR, 0);
 }
 
 static void closeCoreEntries()

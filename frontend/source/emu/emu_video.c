@@ -16,15 +16,14 @@
 #define MICROS_PER_SECOND 1000000llu
 #define SHOW_PLAYER_DURATION_MICROS (MICROS_PER_SECOND * 2)
 
-#define MAX_TEXTURE_BUFS 3
+#define MAX_VIDEO_TEXTURES 3
 
 static int video_okay = 0, video_pause = 1;
 static int video_display_need_update = 1;
 
 static SceUID video_semaid = -1;
+static GUI_Texture *video_textures[MAX_VIDEO_TEXTURES] = {0};
 static int video_texture_index = 0;
-static GUI_Texture *video_texture_bufs[MAX_TEXTURE_BUFS] = {0};
-static GUI_Texture *video_texture = NULL;
 static GUI_Texture *overlay_texture = NULL;
 static GUI_Shader *video_shader = NULL;
 static int video_overlay_select = -1;
@@ -68,13 +67,13 @@ void Emu_ShowControllerPortToast()
 
 GUI_Texture *Emu_GetCurrentVideoTexture()
 {
-    return video_texture;
+    return video_textures[video_texture_index];
 }
 
 GUI_Texture *Emu_GetNextVideoTexture()
 {
-    int next_texture_index = (video_texture_index + 1) % MAX_TEXTURE_BUFS;
-    GUI_Texture *next_texture = video_texture_bufs[next_texture_index];
+    int next_texture_index = (video_texture_index + 1) % MAX_VIDEO_TEXTURES;
+    GUI_Texture *next_texture = video_textures[next_texture_index];
     return next_texture;
 }
 
@@ -240,6 +239,8 @@ void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
 
 void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint32_t *size, int rotate_cw)
 {
+    GUI_Texture *video_texture = video_textures[video_texture_index];
+
     if (!video_okay || !video_texture)
         return NULL;
 
@@ -328,32 +329,33 @@ int Emu_SaveVideoScreenshot(char *path)
 static void destroyVideoTexture()
 {
     int i;
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < MAX_VIDEO_TEXTURES; i++)
     {
-        if (video_texture_bufs[i])
+        if (video_textures[i])
         {
-            GUI_DestroyTexture(video_texture_bufs[i]);
-            video_texture_bufs[i] = NULL;
+            GUI_DestroyTexture(video_textures[i]);
+            video_textures[i] = NULL;
         }
     }
-    video_texture = NULL;
 }
 
 static GUI_Texture *createVideoTexture(int width, int height)
 {
+    GUI_Texture *video_texture = NULL;
+
     destroyVideoTexture();
 
     video_width = width;
     video_height = height;
 
     int i;
-    for (i = 0; i < MAX_TEXTURE_BUFS; i++)
+    for (i = 0; i < MAX_VIDEO_TEXTURES; i++)
     {
-        video_texture_bufs[i] = GUI_CreateTextureFormat(width, height, core_video_pixel_format);
+        video_textures[i] = GUI_CreateTextureFormat(width, height, core_video_pixel_format);
     }
 
     video_texture_index = 0;
-    video_texture = video_texture_bufs[video_texture_index];
+    video_texture = video_textures[video_texture_index];
 
     if (!video_texture)
     {
@@ -421,6 +423,7 @@ static GUI_Texture *createOverlayTexture()
 
 static int updateVideoDisplay()
 {
+    GUI_Texture *video_texture = video_textures[video_texture_index];
     OverlayEntryData *overlay_data = NULL;
     uint32_t width = 0, height = 0;
 
@@ -494,14 +497,14 @@ static int updateVideoDisplay()
 
     // Filters
     int i;
-    for (i = 0; i < MAX_TEXTURE_BUFS; i++)
+    for (i = 0; i < MAX_VIDEO_TEXTURES; i++)
     {
-        if (video_texture_bufs[i])
+        if (video_textures[i])
         {
             if (graphics_config.graphics_smooth)
-                GUI_SetTextureFilter(video_texture_bufs[i], GUI_TEXTURE_FILTER_LINEAR, GUI_TEXTURE_FILTER_LINEAR);
+                GUI_SetTextureFilter(video_textures[i], GUI_TEXTURE_FILTER_LINEAR, GUI_TEXTURE_FILTER_LINEAR);
             else
-                GUI_SetTextureFilter(video_texture_bufs[i], GUI_TEXTURE_FILTER_POINT, GUI_TEXTURE_FILTER_POINT);
+                GUI_SetTextureFilter(video_textures[i], GUI_TEXTURE_FILTER_POINT, GUI_TEXTURE_FILTER_POINT);
         }
     }
 
@@ -561,6 +564,7 @@ void Emu_DrawVideo()
     if (overlay_texture && graphics_config.overlay_mode == TYPE_GRAPHICS_OVERLAY_MODE_BACKGROUND)
         GUI_DrawTexture(overlay_texture, 0.0f, 0.0f);
 
+    GUI_Texture *video_texture = video_textures[video_texture_index];
     if (video_texture)
     {
         if (video_shader)
@@ -606,11 +610,11 @@ void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned heigh
     if (video_pause)
         goto SIGNAL_EXIT;
 
-    if (!data || pitch <= 0)
+    if (!data || pitch == 0)
         goto NEXT_FRAME;
 
-    int next_texture_index = (video_texture_index + 1) % MAX_TEXTURE_BUFS;
-    GUI_Texture *next_texture = video_texture_bufs[next_texture_index];
+    int next_texture_index = (video_texture_index + 1) % MAX_VIDEO_TEXTURES;
+    GUI_Texture *next_texture = video_textures[next_texture_index];
 
     if (next_texture && GUI_GetTextureDatap(next_texture) == data)
         goto SET_TEXTURE;
@@ -623,7 +627,7 @@ void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned heigh
         updateVideoDisplay();
         GUI_UnlockDrawMutex();
         next_texture_index = video_texture_index;
-        next_texture = video_texture;
+        next_texture = video_textures[next_texture_index];
     }
 
     if (next_texture)
@@ -645,7 +649,6 @@ void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned heigh
 SET_TEXTURE:
     GUI_LockDrawMutex();
     video_texture_index = next_texture_index;
-    video_texture = next_texture;
     GUI_UnlockDrawMutex();
 
 NEXT_FRAME:

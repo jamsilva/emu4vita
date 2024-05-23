@@ -289,7 +289,7 @@ int Setting_onMiscMenuExit(SettingMenu *menu)
 
 int Setting_onAutoSaveLoadOptionChanged(SettingMenu *menu, SettingMenuItem *menu_item, int id)
 {
-    Browser_RequestRefreshPreview(1);
+    Browser_RequestRefreshPreview();
     return 0;
 }
 
@@ -344,7 +344,7 @@ END:
     }
     else
     {
-        Browser_RequestRefreshPreview(1);
+        Browser_RequestRefreshPreview();
         GUI_ShowToast(cur_lang[LANG_SAVE_PREVIEW_OK], 1);
     }
     return ret;
@@ -377,7 +377,7 @@ int Setting_onAppMenuExit(SettingMenu *menu)
 
 int Setting_onPreviewOptionChanged(SettingMenu *menu, SettingMenuItem *menu_item, int id)
 {
-    Browser_RequestRefreshPreview(1);
+    Browser_RequestRefreshPreview();
     return 0;
 }
 
@@ -398,7 +398,7 @@ int Setting_onResetAppConfigItemClick(SettingMenu *menu, SettingMenuItem *menu_i
     ResetAppConfig();
     setting_language_config_value = GetConfigLangByLangId(app_config.language);
     SetCurrentLang(app_config.language);
-    Browser_RequestRefreshPreview(1);
+    Browser_RequestRefreshPreview();
     Setting_UpdateMenu(menu);
     menu->option_changed = 1;
     return 0;

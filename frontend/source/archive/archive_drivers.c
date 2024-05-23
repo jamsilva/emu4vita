@@ -14,8 +14,6 @@ static ArchiveRomDriver *archiver_rom_drivers[] = {
 
 ArchiveRomDriver *Archive_GetDriver(const char *ext)
 {
-    ArchiveRomDriver *driver = NULL;
-
     if (!ext)
         return NULL;
 
@@ -23,11 +21,8 @@ ArchiveRomDriver *Archive_GetDriver(const char *ext)
     for (index = 0; index < N_ARCHIVER_ROM_DRIVERS; index++)
     {
         if (strcasecmp(ext, archiver_rom_drivers[index]->extension) == 0)
-        {
-            driver = archiver_rom_drivers[index];
-            break;
-        }
+            return archiver_rom_drivers[index];
     }
 
-    return driver;
+    return NULL;
 }
