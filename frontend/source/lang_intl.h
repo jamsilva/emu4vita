@@ -401,6 +401,10 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     "Save",
     // LANG_STATE_DELETE_STATE
     "Delete",
+
+    /**************  Emu  *****************/
+    // LANG_REWIND_MALLOC_STATE_DATA_FAILED
+    "Failed to malloc state data, please try to reduce the max rewind count!",
 };
 
 /* 简体中文 */
@@ -728,11 +732,11 @@ char *lang_chs[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_AUTO_SAVE_LOAD_STATE
     "自动存读档",
     // LANG_ENABLE_REWIND
-    "启用回溯",
+    "启用游戏倒带",
     // LANG_REWIND_MAX_COUNT
-    "最大回溯次数",
+    "最大倒带次数",
     // LANG_REWIND_INTERVAL_TIME
-    "回溯间隔时间 (秒)",
+    "倒带间隔时间 (秒)",
     // LANG_SAVE_SCREENSHOT
     "保存截图",
     // LANG_SAVE_PREVIEW
@@ -757,7 +761,7 @@ char *lang_chs[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_HOTKEY_GAME_SPEED_DOWN
     "[快捷键] 减速游戏",
     // LANG_HOTKEY_GAME_REWIND
-    "[快捷键] 回溯游戏",
+    "[快捷键] 倒带游戏",
     // LANG_HOTKEY_CONTROLLER_PORT_UP
     "[快捷键] 控制器端口+",
     // LANG_HOTKEY_CONTROLLER_PORT_DOWN
@@ -801,6 +805,10 @@ char *lang_chs[LANGUAGE_CONTAINER_SIZE] = {
     "保存",
     // LANG_STATE_DELETE_STATE
     "删除",
+
+    /**************  Emu  *****************/
+    // LANG_REWIND_MALLOC_STATE_DATA_FAILED
+    "无法分配游戏倒带所需内存，请尝试减少最大倒带次数！",
 };
 
 /* 繁體中文 */
@@ -1128,11 +1136,11 @@ char *lang_cht[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_AUTO_SAVE_LOAD_STATE
     "自動存讀檔",
     // LANG_ENABLE_REWIND
-    "開啟回溯",
+    "啟用遊戲倒帶",
     // LANG_REWIND_MAX_COUNT
-    "最大回溯次數",
+    "最大倒帶次數",
     // LANG_REWIND_INTERVAL_TIME
-    "回溯間隔時間 (秒)",
+    "倒帶間隔時間 (秒)",
     // LANG_SAVE_SCREENSHOT
     "保存截圖",
     // LANG_SAVE_PREVIEW
@@ -1157,7 +1165,7 @@ char *lang_cht[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_HOTKEY_GAME_SPEED_DOWN
     "[快捷鍵] 減速遊戲",
     // LANG_HOTKEY_GAME_REWIND
-    "[快捷鍵] 回溯遊戲",
+    "[快捷鍵] 倒帶遊戲",
     // LANG_HOTKEY_CONTROLLER_PORT_UP
     "[快捷鍵] 控製器端口+",
     // LANG_HOTKEY_CONTROLLER_PORT_DOWN
@@ -1201,6 +1209,10 @@ char *lang_cht[LANGUAGE_CONTAINER_SIZE] = {
     "保存",
     // LANG_STATE_DELETE_STATE
     "刪除",
+
+    /**************  Emu  *****************/
+    // LANG_REWIND_MALLOC_STATE_DATA_FAILED
+    "無法分配遊戲倒帶所需內存，請嘗試減少最大倒帶次數！",
 };
 
 #endif

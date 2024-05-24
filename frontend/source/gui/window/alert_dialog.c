@@ -95,17 +95,16 @@ struct AlertDialog
 
 #define MAX_DIALOG_GRADUAL_COUNT 10
 
-static int getGradualSize(int size, int gradual, int max)
+static int getGradualSize(int size, int cur_step, int max_step)
 {
-    return size * ((float)gradual / max);
+    return size * ((float)cur_step / max_step);
 }
 
-static uint32_t getGradualColor(uint32_t color, int gradual, int max)
+static uint32_t getGradualColor(uint32_t color, int cur_step, int max_step)
 {
-    uint32_t rgb = color & 0x00FFFFFF;
-    uint8_t a = color >> 24;
-    a = a * ((float)gradual / max);
-    return (rgb | (a << 24));
+    uint8_t alpha = COLOR_GET_ALPHA(color);
+    alpha *= ((float)cur_step / max_step);
+    return COLOR_SET_ALPHA(color, alpha);
 }
 
 static int AlertDialog_UpdateLayout(AlertDialog *dialog)
@@ -585,14 +584,11 @@ int AlertDialog_Show(AlertDialog *dialog)
     if (!dialog->window)
         return -1;
 
-    GUI_WindowCallbacks callbacks;
-    memset(&callbacks, 0, sizeof(GUI_WindowCallbacks));
-    callbacks.onOpen = onOpenWindow;
-    callbacks.onClose = onCloseWindow;
-    callbacks.onBeforeDraw = onBeforeDrawWindow;
-    callbacks.onDraw = onDrawWindow;
-    callbacks.onCtrl = onCtrlWindow;
-    GUI_SetWindowCallbacks(dialog->window, &callbacks);
+    GUI_SetWindowOnOpenCallback(dialog->window, onOpenWindow);
+    GUI_SetWindowOnCloseCallback(dialog->window, onCloseWindow);
+    GUI_SetWindowOnBeforeDrawCallback(dialog->window, onBeforeDrawWindow);
+    GUI_SetWindowOnDrawCallback(dialog->window, onDrawWindow);
+    GUI_SetWindowOnCtrlCallback(dialog->window, onCtrlWindow);
     GUI_SetWindowUserData(dialog->window, dialog);
 
     if (GUI_OpenWindow(dialog->window) < 0)
@@ -714,12 +710,12 @@ int AlertDialog_SetFocusPos(AlertDialog *dialog, int focus_pos, int smooth)
         itemviews_h = dialog->listview_h - ITEMS_LISTVIEW_PADDING_T * 2;
         itemviews_wrap_h = dialog->listview_wrap_h - ITEMS_LISTVIEW_PADDING_T * 2;
         itemview_h = ITEMS_ITEMVIEW_HEIGHT;
-        scroll_y = 0 - itemview_h * focus_pos;               // 先顶部对齐
+        scroll_y = 0 - itemview_h * focus_pos;      // 先顶部对齐
         scroll_y += (itemviews_h - itemview_h) / 2; // 再设置居中
     }
 
     // 修正scroll_y
-    int max_scroll_y = 0;                                               // 顶部不能越进
+    int max_scroll_y = 0;                                      // 顶部不能越进
     int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
     if (scroll_y < min_scroll_y)
         scroll_y = min_scroll_y;

@@ -242,13 +242,11 @@ static int createContentView()
     ListViewSetBgColor(file_listview, GUI_DEF_COLOR_BG);
     ListViewSetCursorEnabled(file_listview, 1);
     ListViewSetCursorColor(file_listview, ITEMVIEW_COLOR_FOCUS);
-    ListViewCallbacks callbacks;
-    memset(&callbacks, 0, sizeof(ListViewCallbacks));
-    callbacks.onNewItemView = onNewFileListItemView;
-    callbacks.onGetListLength = onGetFileListLength;
-    callbacks.onGetListHeadEntry = onGetFileListHeadEntry;
-    callbacks.onGetListNextEntry = onGetFileListNextEntry;
-    ListViewSetList(file_listview, file_list, &callbacks);
+    ListViewSetOnGetListLengthCallback(file_listview, onGetFileListLength);
+    ListViewSetOnGetListHeadEntryCallback(file_listview, onGetFileListHeadEntry);
+    ListViewSetOnGetListNextEntryCallback(file_listview, onGetFileListNextEntry);
+    ListViewSetOnNewItemViewCallback(file_listview, onNewFileListItemView);
+    ListViewSetList(file_listview, file_list);
     LayoutAddViewAbove(layout2, file_listview, preview_imageview);
 
     // 更新文件列表和预览图布局

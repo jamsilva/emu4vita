@@ -4,7 +4,6 @@
 #include <stdio.h>
 
 #include "gui/gui.h"
-#include "Layout.h"
 
 typedef struct ItemViewData
 {
@@ -199,6 +198,17 @@ int ItemViewDraw(ItemView *itemView)
     return LayoutDraw((Layout *)itemView);
 }
 
+int ItemViewFocusChange(ItemView *itemView, int focused)
+{
+    if (!itemView || !itemView->viewdata)
+        return -1;
+
+    ItemViewData *itemData = (ItemViewData *)itemView->viewdata;
+    TextViewSetFocus(itemData->nameView, focused);
+
+    return 0;
+}
+
 int ItemViewInit(ItemView *itemView)
 {
     if (!itemView)
@@ -222,6 +232,7 @@ int ItemViewInit(ItemView *itemView)
     LayoutSetLayoutSize(layout, TYPE_LAYOUT_SIZE_WRAP_CONTENT, TYPE_LAYOUT_SIZE_WRAP_CONTENT);
     LayoutSetOrientation(layout, TYPE_LAYOUT_ORIENTATION_HORIZONTAL);
     LayoutSetGravity(layout, TYPE_LAYOUT_GRAVITY_CENTER_VERTICAL);
+    layout->onFocusChange = ItemViewFocusChange;
 
     itemData->iconView = NewImageView();
     if (!itemData->iconView)

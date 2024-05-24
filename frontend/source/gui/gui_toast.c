@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <stdarg.h>
 
 #include <psp2/kernel/processmgr.h>
 
@@ -201,7 +202,7 @@ int GUI_AfterDrawToast()
     return 0;
 }
 
-int GUI_ShowToast(const char *message, float second)
+int GUI_ShowToast(float second, const char *message)
 {
     int ret = 0;
 
@@ -232,6 +233,17 @@ int GUI_ShowToast(const char *message, float second)
     sceKernelUnlockLwMutex(&gui_toast_mutex, 1);
 
     return ret;
+}
+
+int GUI_ShowToastf(float second, const char *message, ...)
+{
+    va_list list;
+    char buf[4096];
+    va_start(list, message);
+    vsprintf(buf, message, list);
+    va_end(list);
+
+    return GUI_ShowToast(second, buf);
 }
 
 int GUI_InitToast()

@@ -2,7 +2,6 @@
 #define __M_IMAGE_VIEW_H__
 
 #include "gui/gui.h"
-#include "Layout.h"
 
 enum ImageViewScaleType
 {

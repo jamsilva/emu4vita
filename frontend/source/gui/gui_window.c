@@ -11,9 +11,15 @@
 struct GUI_Window
 {
     int dont_free;
-    GUI_WindowCallbacks callbacks;
     void *userdata;
     LinkedListEntry *entry;
+    int (*onOpen)(GUI_Window *window);
+    int (*onClose)(GUI_Window *window);
+    int (*onBeforeDraw)(GUI_Window *window);
+    int (*onDraw)(GUI_Window *window);
+    int (*onAfterDraw)(GUI_Window *window);
+    int (*onCtrl)(GUI_Window *window);
+    int (*onEvent)(GUI_Window *window);
 };
 
 static SceKernelLwMutexWork gui_window_mutex = {0};
@@ -39,14 +45,12 @@ static LinkedList *NewWindowList()
         return NULL;
 
     LinkedListSetFreeEntryDataCallback(list, freeWindowEntryData);
-
     return list;
 }
 
 static GUI_Window *Window_Create()
 {
-    GUI_Window *window = (GUI_Window *)calloc(1, sizeof(GUI_Window));
-    return window;
+    return (GUI_Window *)calloc(1, sizeof(GUI_Window));
 }
 
 static void Window_Destroy(GUI_Window *window)
@@ -60,8 +64,8 @@ static int Window_Open(GUI_Window *window)
     if (!window)
         return -1;
 
-    if (window->callbacks.onOpen)
-        window->callbacks.onOpen(window);
+    if (window->onOpen)
+        window->onOpen(window);
 
     return 0;
 }
@@ -71,8 +75,8 @@ static int Window_Close(GUI_Window *window)
     if (!window)
         return -1;
 
-    if (window->callbacks.onClose)
-        window->callbacks.onClose(window);
+    if (window->onClose)
+        window->onClose(window);
 
     return 0;
 }
@@ -82,8 +86,8 @@ static int Window_BeforeDraw(GUI_Window *window)
     if (!window)
         return -1;
 
-    if (window->callbacks.onBeforeDraw)
-        window->callbacks.onBeforeDraw(window);
+    if (window->onBeforeDraw)
+        window->onBeforeDraw(window);
 
     return 0;
 }
@@ -93,8 +97,8 @@ static int Window_Draw(GUI_Window *window)
     if (!window)
         return -1;
 
-    if (window->callbacks.onDraw)
-        window->callbacks.onDraw(window);
+    if (window->onDraw)
+        window->onDraw(window);
 
     return 0;
 }
@@ -104,8 +108,8 @@ static int Window_AfterDraw(GUI_Window *window)
     if (!window)
         return -1;
 
-    if (window->callbacks.onAfterDraw)
-        window->callbacks.onAfterDraw(window);
+    if (window->onAfterDraw)
+        window->onAfterDraw(window);
 
     return 0;
 }
@@ -115,8 +119,8 @@ static int Window_Ctrl(GUI_Window *window)
     if (!window)
         return -1;
 
-    if (window->callbacks.onCtrl)
-        window->callbacks.onCtrl(window);
+    if (window->onCtrl)
+        window->onCtrl(window);
 
     return 0;
 }
@@ -126,8 +130,8 @@ static int Window_Event(GUI_Window *window)
     if (!window)
         return -1;
 
-    if (window->callbacks.onEvent)
-        window->callbacks.onEvent(window);
+    if (window->onEvent)
+        window->onEvent(window);
 
     return 0;
 }
@@ -270,7 +274,6 @@ int GUI_SetWindowAutoFree(GUI_Window *window, int auto_free)
         return -1;
 
     window->dont_free = !auto_free;
-
     return 0;
 }
 
@@ -285,7 +288,6 @@ int GUI_SetWindowUserData(GUI_Window *window, void *data)
         return -1;
 
     window->userdata = data;
-
     return 0;
 }
 
@@ -297,19 +299,6 @@ void *GUI_GetWindowUserData(GUI_Window *window)
 int GUI_GetWindowCount()
 {
     return LinkedListGetLength(gui_window_list);
-}
-
-int GUI_SetWindowCallbacks(GUI_Window *window, GUI_WindowCallbacks *callbacks)
-{
-    if (!window)
-        return -1;
-
-    if (callbacks)
-        memcpy(&window->callbacks, callbacks, sizeof(GUI_WindowCallbacks));
-    else
-        memset(&window->callbacks, 0, sizeof(GUI_WindowCallbacks));
-
-    return 0;
 }
 
 int GUI_GetWindowLayoutPosition(int *x, int *y)
@@ -349,5 +338,68 @@ int GUI_DeinitWindow()
     sceKernelUnlockLwMutex(&gui_window_mutex, 1);
     sceKernelDeleteLwMutex(&gui_window_mutex);
 
+    return 0;
+}
+
+int GUI_SetWindowOnOpenCallback(GUI_Window *window, int (*onOpen)(GUI_Window *window))
+{
+    if (!window)
+        return -1;
+
+    window->onOpen = onOpen;
+    return 0;
+}
+
+int GUI_SetWindowOnCloseCallback(GUI_Window *window, int (*onClose)(GUI_Window *window))
+{
+    if (!window)
+        return -1;
+
+    window->onClose = onClose;
+    return 0;
+}
+
+int GUI_SetWindowOnBeforeDrawCallback(GUI_Window *window, int (*onBeforeDraw)(GUI_Window *window))
+{
+    if (!window)
+        return -1;
+
+    window->onBeforeDraw = onBeforeDraw;
+    return 0;
+}
+
+int GUI_SetWindowOnDrawCallback(GUI_Window *window, int (*onDraw)(GUI_Window *window))
+{
+    if (!window)
+        return -1;
+
+    window->onDraw = onDraw;
+    return 0;
+}
+
+int GUI_SetWindowOnAfterDrawCallback(GUI_Window *window, int (*onAfterDraw)(GUI_Window *window))
+{
+    if (!window)
+        return -1;
+
+    window->onAfterDraw = onAfterDraw;
+    return 0;
+}
+
+int GUI_SetWindowOnCtrlCallback(GUI_Window *window, int (*onCtrl)(GUI_Window *window))
+{
+    if (!window)
+        return -1;
+
+    window->onCtrl = onCtrl;
+    return 0;
+}
+
+int GUI_SetWindowOnEventCallback(GUI_Window *window, int (*onEvent)(GUI_Window *window))
+{
+    if (!window)
+        return -1;
+
+    window->onEvent = onEvent;
     return 0;
 }

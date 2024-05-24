@@ -5,7 +5,6 @@
 
 #include "list/linked_list.h"
 #include "gui/gui.h"
-#include "Layout.h"
 #include "utils.h"
 
 typedef struct ListViewData
@@ -21,7 +20,12 @@ typedef struct ListViewData
     int current_scroll_coord;
     int target_scroll_coord;
     int scroll_step;
-    ListViewCallbacks callbacks;
+    int (*onGetListLength)(void *list);
+    void *(*onGetListHeadEntry)(void *list);
+    void *(*onGetListNextEntry)(void *list, void *entry, int id);
+    View *(*onNewItemView)(void *list, void *entry, int id);
+    int (*onItemClick)(ListView *listView, View *itemView, int id);
+    int (*onItemLongClick)(ListView *listView, View *itemView, int id);
 } ListViewData;
 
 static int ListViewDestroyData(ListViewData *data)
@@ -374,45 +378,33 @@ int ListViewRefreshtList(ListView *listView)
     ListViewData *listData = (ListViewData *)listView->viewdata;
     ListViewEmptyItemViews(listView);
 
-    if (!listData->list)
+    if (!listData->list ||
+        !listData->onGetListHeadEntry || !listData->onGetListNextEntry ||
+        !listData->onNewItemView)
         return -1;
 
-    ListViewCallbacks *callbacks = &listData->callbacks;
-    if (!callbacks->onGetListHeadEntry || !callbacks->onGetListNextEntry)
-        return -1;
-
-    if (!callbacks->onNewItemView)
-        return -1;
-
-    void *entry = callbacks->onGetListHeadEntry(listData->list);
+    void *entry = listData->onGetListHeadEntry(listData->list);
     int n = 0;
     while (entry)
     {
-        View *itemView = callbacks->onNewItemView(listData->list, entry, n);
+        View *itemView = listData->onNewItemView(listData->list, entry, n);
         if (!itemView)
             return 0;
         LinkedListAdd(listData->items, itemView);
-        entry = callbacks->onGetListNextEntry(listData->list, entry, n);
+        entry = listData->onGetListNextEntry(listData->list, entry, n);
         n++;
     }
 
     return 0;
 }
 
-int ListViewSetList(ListView *listView, void *list, ListViewCallbacks *callbacks)
+int ListViewSetList(ListView *listView, void *list)
 {
     if (!listView || !listView->viewdata)
         return -1;
 
     ListViewData *listData = (ListViewData *)listView->viewdata;
     listData->list = list;
-
-    if (callbacks)
-        memcpy(&listData->callbacks, callbacks, sizeof(ListViewCallbacks));
-    else
-        memset(&listData->callbacks, 0, sizeof(ListViewCallbacks));
-
-    ListViewRefreshtList(listView);
 
     return 0;
 }
@@ -424,6 +416,72 @@ void *ListViewGetList(ListView *listView)
 
     ListViewData *listData = (ListViewData *)listView->viewdata;
     return listData->list;
+}
+
+int ListViewSetOnGetListLengthCallback(ListView *listView, int (*onGetListLength)(void *list))
+{
+    if (!listView || !listView->viewdata)
+        return -1;
+
+    ListViewData *listData = (ListViewData *)listView->viewdata;
+    listData->onGetListLength = onGetListLength;
+
+    return 0;
+}
+
+int ListViewSetOnGetListHeadEntryCallback(ListView *listView, void *(*onGetListHeadEntry)(void *list))
+{
+    if (!listView || !listView->viewdata)
+        return -1;
+
+    ListViewData *listData = (ListViewData *)listView->viewdata;
+    listData->onGetListHeadEntry = onGetListHeadEntry;
+
+    return 0;
+}
+
+int ListViewSetOnGetListNextEntryCallback(ListView *listView, void *(*onGetListNextEntry)(void *list, void *entry, int id))
+{
+    if (!listView || !listView->viewdata)
+        return -1;
+
+    ListViewData *listData = (ListViewData *)listView->viewdata;
+    listData->onGetListNextEntry = onGetListNextEntry;
+
+    return 0;
+}
+
+int ListViewSetOnNewItemViewCallback(ListView *listView, View *(*onNewItemView)(void *list, void *entry, int id))
+{
+    if (!listView || !listView->viewdata)
+        return -1;
+
+    ListViewData *listData = (ListViewData *)listView->viewdata;
+    listData->onNewItemView = onNewItemView;
+
+    return 0;
+}
+
+int ListViewSetOnItemClickCallback(ListView *listView, int (*onItemClick)(ListView *listView, View *itemView, int id))
+{
+    if (!listView || !listView->viewdata)
+        return -1;
+
+    ListViewData *listData = (ListViewData *)listView->viewdata;
+    listData->onItemClick = onItemClick;
+
+    return 0;
+}
+
+int ListViewSetOnItemLongClickCallback(ListView *listView, int (*onItemLongClick)(ListView *listView, View *itemView, int id))
+{
+    if (!listView || !listView->viewdata)
+        return -1;
+
+    ListViewData *listData = (ListViewData *)listView->viewdata;
+    listData->onItemLongClick = onItemLongClick;
+
+    return 0;
 }
 
 int ListViewGetSrcollCoordByPos(ListView *listView, int pos)

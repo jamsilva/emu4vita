@@ -4,7 +4,6 @@
 #include <stdio.h>
 
 #include "gui/gui.h"
-#include "Layout.h"
 #include "utils_string.h"
 
 typedef struct TextViewData

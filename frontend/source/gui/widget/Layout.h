@@ -1,7 +1,6 @@
 #ifndef __M_LAYOUT_H__
 #define __M_LAYOUT_H__
 
-#include "list/linked_list.h"
 #include "gui/gui.h"
 
 typedef View Layout;

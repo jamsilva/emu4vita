@@ -504,14 +504,11 @@ int SlidingMenu_Show(SlidingMenu *slidingMenu)
     if (!slidingMenu->window)
         return -1;
 
-    GUI_WindowCallbacks callbacks;
-    memset(&callbacks, 0, sizeof(GUI_WindowCallbacks));
-    callbacks.onOpen = onOpenWindow;
-    callbacks.onClose = onCloseWindow;
-    callbacks.onBeforeDraw = onBeforeDrawWindow;
-    callbacks.onDraw = onDrawWindow;
-    callbacks.onCtrl = onCtrlWindow;
-    GUI_SetWindowCallbacks(slidingMenu->window, &callbacks);
+    GUI_SetWindowOnOpenCallback(slidingMenu->window, onOpenWindow);
+    GUI_SetWindowOnCloseCallback(slidingMenu->window, onCloseWindow);
+    GUI_SetWindowOnBeforeDrawCallback(slidingMenu->window, onBeforeDrawWindow);
+    GUI_SetWindowOnDrawCallback(slidingMenu->window, onDrawWindow);
+    GUI_SetWindowOnCtrlCallback(slidingMenu->window, onCtrlWindow);
     GUI_SetWindowUserData(slidingMenu->window, slidingMenu);
 
     if (GUI_OpenWindow(slidingMenu->window) < 0)
@@ -753,11 +750,11 @@ int SlidingMenu_SetFocusPos(SlidingMenu *slidingMenu, int focus_pos, int smooth)
     }
 
     // 相对的滚动偏移，不是真实的，需要起点加上它
-    int scroll_y = 0 - itemview_h * focus_pos;           // 先顶部对齐
+    int scroll_y = 0 - itemview_h * focus_pos;  // 先顶部对齐
     scroll_y += (itemviews_h - itemview_h) / 2; // 再设置居中
 
     // 修正scroll_y
-    int max_scroll_y = 0;                                               // 顶部不能越进
+    int max_scroll_y = 0;                                      // 顶部不能越进
     int min_scroll_y = MIN(itemviews_h - itemviews_wrap_h, 0); // 底部不能越进，如果列表总显示长度大于可显示长度的话
     if (scroll_y < min_scroll_y)
         scroll_y = min_scroll_y;

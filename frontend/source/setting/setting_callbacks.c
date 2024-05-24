@@ -317,9 +317,9 @@ int Setting_onSaveScreenshotItemClick(SettingMenu *menu, SettingMenuItem *menu_i
 
 END:
     if (ret < 0)
-        GUI_ShowToast(cur_lang[LANG_SAVE_SCREENSHOT_FAILED], 1);
+        GUI_ShowToast(1, cur_lang[LANG_SAVE_SCREENSHOT_FAILED]);
     else
-        GUI_ShowToast(cur_lang[LANG_SAVE_SCREENSHOT_OK], 1);
+        GUI_ShowToast(1, cur_lang[LANG_SAVE_SCREENSHOT_OK]);
     return ret;
 
 FAILED:
@@ -340,12 +340,11 @@ int Setting_onSavePreviewItemClick(SettingMenu *menu, SettingMenuItem *menu_item
 END:
     if (ret < 0)
     {
-        GUI_ShowToast(cur_lang[LANG_SAVE_PREVIEW_FAILED], 1);
+        GUI_ShowToast(1, cur_lang[LANG_SAVE_PREVIEW_FAILED]);
     }
     else
     {
-        Browser_RequestRefreshPreview();
-        GUI_ShowToast(cur_lang[LANG_SAVE_PREVIEW_OK], 1);
+        GUI_ShowToast(1, cur_lang[LANG_SAVE_PREVIEW_OK]);
     }
     return ret;
 

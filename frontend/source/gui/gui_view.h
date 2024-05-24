@@ -72,6 +72,7 @@ struct View
     void *layoutdata;
     void *viewdata;
     void *userdata;
+    int (*onFocusChange)(View *view, int hasFocus);
     int (*onMeasure)(View *view);
     int (*onDraw)(View *view);
     int (*onFinish)(View *view);

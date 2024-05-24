@@ -1,18 +1,18 @@
 #ifndef __M_LIST_VIEW_H__
 #define __M_LIST_VIEW_H__
 
-#include "list/linked_list.h"
 #include "Layout.h"
-#include "TextView.h"
 
-enum TypeListViewPosDisplayMode
+// Wait for support
+enum ListViewFocusPosDisplayMode
 {
-    TYPE_LISTVIEW_FOCUS_POS_DISPLAY_MODE_DEFAULT,         // 默认动态滚动
+    TYPE_LISTVIEW_FOCUS_POS_DISPLAY_MODE_DEFAULT,         // 默认
     TYPE_LISTVIEW_FOCUS_POS_DISPLAY_MODE_CENTER,          // 动态居中
     TYPE_LISTVIEW_FOCUS_POS_DISPLAY_MODE_CENTER_ABSOLUTE, // 绝对居中
 };
 
-enum TypeListViewChooseMode
+// Wait for support
+enum ListViewChooseMode
 {
     TYPE_LISTVIEW_CHOOSE_MODE_DISABLE,
     TYPE_LISTVIEW_CHOOSE_MODE_SINGLE,
@@ -20,16 +20,6 @@ enum TypeListViewChooseMode
 };
 
 typedef View ListView;
-
-typedef struct ListViewCallbacks
-{
-    int (*onGetListLength)(void *list);
-    void *(*onGetListHeadEntry)(void *list);
-    void *(*onGetListNextEntry)(void *list, void *entry, int id);
-    View *(*onNewItemView)(void *list, void *entry, int id);
-    int (*onItemClick)(ListView *listView, View *itemView, int id);
-    int (*onItemLongClick)(ListView *listView, View *itemView, int id);
-} ListViewCallbacks;
 
 #define ListViewSetLayoutGravity(listView, gravity) ViewSetLayoutGravity(listView, gravity)
 #define ListViewGetLaoyoutGravity(listView) ViewGetLaoyoutGravity(listView)
@@ -76,8 +66,17 @@ typedef struct ListViewCallbacks
 #define ListViewGetMeasuredContentSize(listView, measured_content_w, measured_content_h) ViewGetMeasuredContentSize(listView, measured_content_w, measured_content_h)
 #define ListViewGetWrapContentSize(listView, wrap_content_w, wrap_content_h) ViewGetWrapContentSize(listView, wrap_content_w, wrap_content_h)
 
-int ListViewSetList(ListView *listView, void *list, ListViewCallbacks *callbacks);
+int ListViewSetList(ListView *listView, void *list);
 void *ListViewGetList(ListView *listView);
+
+int ListViewRefreshtList(ListView *listView);
+
+int ListViewSetOnGetListLengthCallback(ListView *listView, int (*onGetListLength)(void *list));
+int ListViewSetOnGetListHeadEntryCallback(ListView *listView, void *(*onGetListHeadEntry)(void *list));
+int ListViewSetOnGetListNextEntryCallback(ListView *listView, void *(*onGetListNextEntry)(void *list, void *entry, int id));
+int ListViewSetOnNewItemViewCallback(ListView *listView, View *(*onNewItemView)(void *list, void *entry, int id));
+int ListViewSetOnItemClickCallback(ListView *listView, int (*onItemClick)(ListView *listView, View *itemView, int id));         // Wait for support
+int ListViewSetOnItemLongClickCallback(ListView *listView, int (*onItemLongClick)(ListView *listView, View *itemView, int id)); // Wait for support
 
 int ListViewSetCurrentScrollCoord(ListView *listView, int y);
 int ListViewGetCurrentScrollCoord(ListView *listView);
@@ -111,7 +110,6 @@ int ListViewRemoveItemView(ListView *listView, View *itemView);
 int ListViewRemoveItemViewByNum(ListView *listView, int n);
 int ListViewAddItemView(ListView *listView, View *itemView);
 int ListViewEmptyItemViews(ListView *listView);
-int ListViewRefreshtList(ListView *listView);
 
 ListView *NewListView();
 int ListViewInit(ListView *listView);

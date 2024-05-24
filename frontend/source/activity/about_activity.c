@@ -106,13 +106,12 @@ static int createContentView()
     ListViewSetOrientation(about_listView, TYPE_LAYOUT_ORIENTATION_VERTICAL);
     ListViewSetPadding(about_listView, LISTVIEW_PADDING_L, LISTVIEW_PADDING_L, LISTVIEW_PADDING_T, LISTVIEW_PADDING_T);
     ListViewSetBgColor(about_listView, GUI_DEF_COLOR_BG);
-    ListViewCallbacks callbacks;
-    memset(&callbacks, 0, sizeof(ListViewCallbacks));
-    callbacks.onNewItemView = onNewItemView;
-    callbacks.onGetListLength = onGetListLength;
-    callbacks.onGetListHeadEntry = onGetListHeadEntry;
-    callbacks.onGetListNextEntry = onGetListNextEntry;
-    ListViewSetList(about_listView, about_texts, &callbacks);
+    ListViewSetOnGetListLengthCallback(about_listView, onGetListLength);
+    ListViewSetOnGetListHeadEntryCallback(about_listView, onGetListHeadEntry);
+    ListViewSetOnGetListNextEntryCallback(about_listView, onGetListNextEntry);
+    ListViewSetOnNewItemViewCallback(about_listView, onNewItemView);
+    ListViewSetList(about_listView, about_texts);
+    ListViewRefreshtList(about_listView);
     LayoutAddView(about_layout, about_listView);
 
     LayoutMeasure(about_layout);

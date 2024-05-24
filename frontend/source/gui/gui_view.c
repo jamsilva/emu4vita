@@ -222,13 +222,18 @@ int ViewIsAutoFree(View *view)
     return view ? !view->dont_free : 0;
 }
 
-
 int ViewSetFocus(View *view, int focused)
 {
     if (!view)
         return -1;
 
-    view->is_focused = focused;
+    if (view->is_focused != focused)
+    {
+        view->is_focused = focused;
+        if (view->onFocusChange)
+            return view->onFocusChange(view, focused);
+    }
+
     return 0;
 }
 

@@ -2,7 +2,6 @@
 #define __M_ITEM_VIEW_H__
 
 #include "gui/gui.h"
-#include "Layout.h"
 
 typedef View ItemView;
 

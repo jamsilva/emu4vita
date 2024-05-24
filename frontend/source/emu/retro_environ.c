@@ -35,18 +35,18 @@ void retroLogCallback(enum retro_log_level level, const char *fmt, ...)
         return;
 
     va_list list;
-    char string[512];
+    char buf[1024];
 
     va_start(list, fmt);
-    vsprintf(string, fmt, list);
+    vsprintf(buf, fmt, list);
     va_end(list);
 
 #ifdef DEBUG_RPINTF
-    printf(string);
+    printf(buf);
 #endif
 
     if (enable_loading_log)
-        Splash_AddLog(string);
+        Splash_AddLog(buf);
 
     if (!app_config.core_log)
         return;
@@ -55,7 +55,7 @@ void retroLogCallback(enum retro_log_level level, const char *fmt, ...)
     if (fd < 0)
         return;
 
-    sceIoWrite(fd, string, strlen(string));
+    sceIoWrite(fd, buf, strlen(buf));
     sceIoClose(fd);
 }
 

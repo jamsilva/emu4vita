@@ -726,14 +726,11 @@ int SettingWindow_Open(SettingWindow *st_window)
     if (!st_window->window)
         return -1;
 
-    GUI_WindowCallbacks callbacks;
-    memset(&callbacks, 0, sizeof(GUI_WindowCallbacks));
-    callbacks.onOpen = onOpenWindow;
-    callbacks.onClose = onCloseWindow;
-    callbacks.onBeforeDraw = onBeforeDrawWindow;
-    callbacks.onDraw = onDrawWindow;
-    callbacks.onCtrl = onCtrlWindow;
-    GUI_SetWindowCallbacks(st_window->window, &callbacks);
+    GUI_SetWindowOnOpenCallback(st_window->window, onOpenWindow);
+    GUI_SetWindowOnCloseCallback(st_window->window, onCloseWindow);
+    GUI_SetWindowOnBeforeDrawCallback(st_window->window, onBeforeDrawWindow);
+    GUI_SetWindowOnDrawCallback(st_window->window, onDrawWindow);
+    GUI_SetWindowOnCtrlCallback(st_window->window, onCtrlWindow);
     GUI_SetWindowUserData(st_window->window, st_window);
 
     if (GUI_OpenWindow(st_window->window) < 0)
