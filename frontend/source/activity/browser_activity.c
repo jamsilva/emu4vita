@@ -105,7 +105,7 @@ static int preview_refresh_wait = 0;
 static GUI_Texture *preview_textures[MAX_PREVIEW_TEXTURES] = {0};
 static int preview_texture_front = 0;
 static int preview_texture_back = 1;
-static uint32_t preview_texture_front_color = 0x00FFFFFF;
+static uint32_t preview_texture_front_color = 0x0FFFFFFF;
 static uint32_t preview_texture_back_color = 0x00FFFFFF;
 
 // Layout
@@ -754,7 +754,7 @@ static int browserThreadEntry(SceSize args, void *argp)
             preview_texture_back = preview_texture_front;
             preview_texture_back_color = preview_texture_front_color;
             preview_texture_front = (preview_texture_front + 1) % MAX_PREVIEW_TEXTURES;
-            preview_texture_front_color = 0x00FFFFFF;
+            preview_texture_front_color = 0x0FFFFFFF;
             if (preview_textures[preview_texture_front])
             {
                 GUI_DestroyTexture(preview_textures[preview_texture_front]);

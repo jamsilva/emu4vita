@@ -2,7 +2,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 
 #include <psp2/kernel/processmgr.h>
 
@@ -134,10 +133,10 @@ static float icon_scroll_step = 0;
 
 static uint32_t icon_tint_color = ICON_TINT_COLOR;
 
-static uint32_t core_name_color = 0;
-static uint32_t core_bg_color = 0;
-static uint32_t core_sel_color = 0;
-static uint32_t core_border_color = 0;
+static uint32_t core_name_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_NAME_COLOR, 0);
+static uint32_t core_bg_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_BG_COLOR, 0);
+static uint32_t core_sel_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_SEL_COLOR, 0);
+static uint32_t core_border_color = COLOR_SET_ALPHA(CORE_ITEMVIEW_BORDER_COLOR, 0);
 
 static WallpaperList wallpaper_list = {0};
 static int wallpaper_sel = 0;

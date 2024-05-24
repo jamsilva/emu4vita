@@ -52,7 +52,7 @@ typedef struct
 #define FRONT_TOUCH_WIDTH 200
 #define FRONT_TOUCH_HEIGHT 200
 #define BACK_TOUCH_WIDTH 400
-#define BACK_TOUCH_HEIGHT 300
+#define BACK_TOUCH_HEIGHT 240
 #define BACK_TOUCH_PADDING_L 0
 
 TouchMap front_touch_maps[] = {

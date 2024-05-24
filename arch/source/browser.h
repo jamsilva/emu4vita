@@ -1,6 +1,7 @@
 #ifndef __M_BROWSER_H__
 #define __M_BROWSER_H__
 
+#include <stdint.h>
 #include <vita2d.h>
 
 typedef struct
