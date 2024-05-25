@@ -291,7 +291,7 @@ static int RewindSaveState()
     state_data = malloc(state_size);
     if (!state_data)
     {
-        GUI_ShowToast(2, cur_lang[LANG_REWIND_MALLOC_STATE_DATA_FAILED]); // 无法分配内存
+        GUI_ShowToast(3, cur_lang[LANG_REWIND_MALLOC_STATE_DATA_FAILED]); // 无法分配内存
         while (!state_data && LinkedListGetLength(rewind_list) > 0)
         {
             LinkedListEntry *head = LinkedListHead(rewind_list);

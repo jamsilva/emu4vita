@@ -220,7 +220,7 @@ static bool setMemoryMaps(const struct retro_memory_map *mmaps)
 {
     cleanMemoryMaps(&core_memory_maps);
 
-    if (!mmaps)
+    if (!mmaps || !mmaps->descriptors || mmaps->num_descriptors == 0)
         return false;
 
     struct retro_memory_descriptor *descriptors = calloc(mmaps->num_descriptors, sizeof(struct retro_memory_descriptor));

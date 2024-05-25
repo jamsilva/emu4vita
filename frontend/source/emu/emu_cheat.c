@@ -18,15 +18,7 @@ enum cheat_handler_type
     CHEAT_HANDLER_TYPE_RETRO
 };
 
-typedef struct CheatMemoryMap
-{
-    uint8_t **memory_buf_list;
-    size_t *memory_size_list;
-    size_t total_memory_size;
-    size_t num_memory_buffers;
-} CheatMemoryMap;
-
-static CheatMemoryMap cheat_mmaps = {0};
+static struct retro_memory_map cheat_memory_maps = {0};
 static SceKernelLwMutexWork cheat_mutex = {0};
 static SceUID cheat_thid = -1;
 static int cheat_okay = 0;
@@ -115,101 +107,61 @@ int Emu_SaveCheatOption()
 
 static void cleanCheatMemoryMaps()
 {
-    if (cheat_mmaps.memory_buf_list)
-        free(cheat_mmaps.memory_buf_list);
-    if (cheat_mmaps.memory_size_list)
-        free(cheat_mmaps.memory_size_list);
-    memset(&cheat_mmaps, 0, sizeof(CheatMemoryMap));
+    if (cheat_memory_maps.descriptors)
+    {
+        free((void *)cheat_memory_maps.descriptors);
+        cheat_memory_maps.descriptors = NULL;
+    }
+    cheat_memory_maps.num_descriptors = 0;
 }
 
 static int createCheatMemoryMaps()
 {
     cleanCheatMemoryMaps();
 
-    if (core_memory_maps.num_descriptors > 0)
-    {
-        cheat_mmaps.memory_buf_list = calloc(core_memory_maps.num_descriptors, sizeof(uint8_t *));
-        if (!cheat_mmaps.memory_buf_list)
-            goto FAILED;
-        cheat_mmaps.memory_size_list = calloc(core_memory_maps.num_descriptors, sizeof(size_t));
-        if (!cheat_mmaps.memory_size_list)
-            goto FAILED;
+    void *memory_data = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+    size_t memory_size = retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+    if (!memory_data || memory_size == 0)
+        return -1;
 
-        int i;
-        for (i = 0; i < core_memory_maps.num_descriptors; i++)
-        {
-            if ((core_memory_maps.descriptors[i].flags & RETRO_MEMDESC_SYSTEM_RAM) && core_memory_maps.descriptors[i].ptr && core_memory_maps.descriptors[i].len > 0)
-            {
-                cheat_mmaps.memory_buf_list[cheat_mmaps.num_memory_buffers] = core_memory_maps.descriptors[i].ptr;
-                cheat_mmaps.memory_size_list[cheat_mmaps.num_memory_buffers] = core_memory_maps.descriptors[i].len;
-                cheat_mmaps.total_memory_size += core_memory_maps.descriptors[i].len;
-                cheat_mmaps.num_memory_buffers++;
-            }
-        }
+    struct retro_memory_descriptor *descriptors = calloc(1, sizeof(struct retro_memory_descriptor));
+    if (!descriptors)
+        return -1;
 
-        if (cheat_mmaps.num_memory_buffers > 0)
-        {
-            if (cheat_mmaps.num_memory_buffers < core_memory_maps.num_descriptors)
-            {
-                void *tmp;
-                tmp = realloc(cheat_mmaps.memory_buf_list, cheat_mmaps.num_memory_buffers * sizeof(uint8_t *));
-                if (!tmp)
-                    goto FAILED;
-                cheat_mmaps.memory_buf_list = (uint8_t **)tmp;
-                tmp = realloc(cheat_mmaps.memory_size_list, cheat_mmaps.num_memory_buffers * sizeof(size_t));
-                if (!tmp)
-                    goto FAILED;
-                cheat_mmaps.memory_size_list = (size_t *)tmp;
-            }
-        }
-        else
-            cleanCheatMemoryMaps();
-    }
+    descriptors->ptr = memory_data;
+    descriptors->start = 0;
+    descriptors->len = memory_size;
 
-    if (cheat_mmaps.num_memory_buffers == 0)
-    {
-        void *memory_data = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
-        size_t memory_size = retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
-        if (!memory_data || memory_size == 0)
-            goto FAILED;
-
-        cheat_mmaps.memory_buf_list = calloc(1, sizeof(uint8_t *));
-        if (!cheat_mmaps.memory_buf_list)
-            goto FAILED;
-        cheat_mmaps.memory_size_list = calloc(1, sizeof(size_t));
-        if (!cheat_mmaps.memory_size_list)
-            goto FAILED;
-
-        cheat_mmaps.num_memory_buffers = 1;
-        cheat_mmaps.memory_buf_list[0] = memory_data;
-        cheat_mmaps.memory_size_list[0] = memory_size;
-        cheat_mmaps.total_memory_size = memory_size;
-    }
+    cheat_memory_maps.descriptors = descriptors;
+    cheat_memory_maps.num_descriptors = 1;
 
     return 0;
+}
 
-FAILED:
-    cleanCheatMemoryMaps();
-    return -1;
+static void *translateAddressFromMemroyMaps(uint32_t address, const struct retro_memory_map *mmaps)
+{
+    if (mmaps && mmaps->descriptors)
+    {
+        int i;
+        for (i = 0; i < mmaps->num_descriptors; i++)
+        {
+            if ((address >= mmaps->descriptors[i].start) && address < mmaps->descriptors[i].start + mmaps->descriptors[i].len)
+                return mmaps->descriptors[i].ptr + mmaps->descriptors[i].offset + (address - mmaps->descriptors[i].start);
+        }
+    }
+
+    return NULL;
 }
 
 static int translateAddress(uint32_t address, uint8_t **curr)
 {
-    uint32_t offset = 0;
-    int i = 0;
+    *curr = translateAddressFromMemroyMaps(address, &core_memory_maps);
+    if (!*curr)
+        *curr = translateAddressFromMemroyMaps(address, &cheat_memory_maps);
+    if (!*curr)
+        return -1;
 
-    for (i = 0; i < cheat_mmaps.num_memory_buffers; i++)
-    {
-        if ((address >= offset) && (address < offset + cheat_mmaps.memory_size_list[i]))
-        {
-            *curr = cheat_mmaps.memory_buf_list[i] + (address - offset);
-            return 0;
-        }
-        else
-            offset += cheat_mmaps.memory_size_list[i];
-    }
-
-    return -1;
+    return 0;
 }
 
 static void applyValue(uint8_t *curr, int big_endian, uint32_t value_to_set, int bytes_per_item, uint32_t value_mask)
@@ -295,7 +247,7 @@ static int applyCheat(CheatEntryData *data, int index)
     if (!value->codes) // 没有代码
         return 0;
 
-    if (!cheat_mmaps.memory_buf_list && createCheatMemoryMaps() < 0) // 获取内存映射失败
+    if (!cheat_memory_maps.descriptors && createCheatMemoryMaps() < 0) // 获取内存映射失败
         return -1;
 
     for (i = 0; i < value->n_codes; i++)
@@ -356,17 +308,13 @@ static int cheatThreadEntry(SceSize args, void *argp)
 
         next_micros = sceKernelGetProcessTimeWide() + Emu_GetMicrosPerFrame();
 
-        if (cheat_wait > 0)
-        {
-            cheat_wait--;
-            goto NEXT;
-        }
-
         Emu_LockRunGameMutex();
-        Emu_ApplyCheatOption();
+        if (cheat_wait > 0)
+            --cheat_wait;
+        else
+            Emu_ApplyCheatOption();
         Emu_UnlockRunGameMutex();
 
-    NEXT:
         sceKernelUnlockLwMutex(&cheat_mutex, 1);
 
         cur_micros = sceKernelGetProcessTimeWide();

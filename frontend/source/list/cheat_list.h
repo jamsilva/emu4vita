@@ -8,10 +8,10 @@
 
 typedef struct CheatCode // "无限能量; 82E2,03,1,FF; 81E1,10,1,FF; ..."
 {                        // "name; address_0,value_0,bytes_0,mask_0; address_1,value_1,bytes_1,mask_1; ..."
-    uint32_t address;    // "0x1234" 地址   (十六进制)
-    uint32_t value;      // "0x01"   设置值 (十六进制)
-    uint32_t bytes;      // "1"      字节数 (十进制)
-    uint32_t mask;       // "0xFF"   值掩码 (十六进制)
+    uint32_t address;    // "0x0x02001234" 地址    (十六进制)
+    uint32_t value;      // "0x01"         设置值  (十六进制)
+    uint32_t bytes;      // "1"            字节数  (十进制)
+    uint32_t mask;       // "0xFF"         值掩码  (十六进制)
 } CheatCode;
 
 typedef struct CheatValue
