@@ -32,7 +32,6 @@ struct retro_system_info core_system_info = {0};
 struct retro_system_av_info core_system_av_info = {0};
 enum retro_pixel_format core_pixel_format = RETRO_PIXEL_FORMAT_RGB565;
 GUI_PixelFormat core_video_pixel_format = GUI_PIXEL_FORMAT_U5U6U5_RGB;
-int core_input_supports_bitmasks = 0;
 int core_display_rotate_ccw = 0;
 
 static char **core_valid_extensions = NULL;

@@ -378,7 +378,6 @@ bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
 
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
     {
-        core_input_supports_bitmasks = 1;
         APP_LOG("[RETRO] RETRO_ENVIRONMENT_GET_INPUT_BITMASKS\n");
     }
     break;

@@ -403,7 +403,7 @@ int16_t Retro_InputStateCallback(unsigned port, unsigned device, unsigned index,
 
     if (device == RETRO_DEVICE_JOYPAD)
     {
-        if (core_input_supports_bitmasks)
+        if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
             res = emu_mapping_keys[port] & 0xFFFF;
         else
             res = emu_mapping_keys[port] & RETRO_TO_BITMASK_KEY(id);
