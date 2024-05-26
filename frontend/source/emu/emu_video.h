@@ -14,7 +14,6 @@ void Emu_ShowControllerPortToast();
 
 void Emu_BeforeDrawVideo();
 void Emu_DrawVideo();
-void Emu_DrawVideoWidgets();
 
 int Emu_InitVideo();
 int Emu_DeinitVideo();

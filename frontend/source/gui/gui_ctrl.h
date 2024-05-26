@@ -70,7 +70,8 @@ enum PadButtons
 #define ANALOG_SENSITIVITY 16
 
 #define N_CTRL_PORTS 4
-#define GUI_CTRL_BUTTONS_BITMASK ((SCE_CTRL_PSBUTTON << 1) - 1)
+#define LOCAL_CTRL_BUTTONS_BITMASK ((SCE_CTRL_PSBUTTON << 1) - 1)
+#define LOCAL_CTRL_BUTTONS_BITMASK2 (GUI_CTRL_INTERCEPTED - 1)
 #define DISABLE_PSBUTTON_HOLD_MICROS (500000llu) // 0.5 second (当按住home键到达这个时间时会禁用)
 
 typedef uint8_t Pad[N_PAD_BUTTONS];

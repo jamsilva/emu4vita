@@ -56,9 +56,6 @@ static int onDrawActivity(GUI_Activity *activity)
 {
     Emu_DrawVideo();
 
-    if (Emu_IsGameRunning())
-        Emu_DrawVideoWidgets();
-
     return 0;
 }
 

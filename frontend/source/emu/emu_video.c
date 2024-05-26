@@ -556,28 +556,7 @@ void Emu_BeforeDrawVideo()
     GUI_UnlockDrawMutex();
 }
 
-void Emu_DrawVideo()
-{
-    if (!video_okay)
-        return;
-
-    if (overlay_texture && graphics_config.overlay_mode == TYPE_GRAPHICS_OVERLAY_MODE_BACKGROUND)
-        GUI_DrawTexture(overlay_texture, 0.0f, 0.0f);
-
-    GUI_Texture *video_texture = video_textures[video_texture_index];
-    if (video_texture)
-    {
-        if (video_shader)
-            GUI_DrawTextureShaderPartScalRotate(video_texture, video_shader, video_x, video_y, 0, 0, video_width, video_height, video_x_scale, video_y_scale, video_rotate_rad);
-        else
-            GUI_DrawTexturePartScaleRotate(video_texture, video_x, video_y, 0, 0, video_width, video_height, video_x_scale, video_y_scale, video_rotate_rad);
-    }
-
-    if (overlay_texture && graphics_config.overlay_mode == TYPE_GRAPHICS_OVERLAY_MODE_OVERLAY)
-        GUI_DrawTexture(overlay_texture, 0.0f, 0.0f);
-}
-
-void Emu_DrawVideoWidgets()
+static void drawWidgets()
 {
     if (graphics_config.show_fps)
     {
@@ -600,6 +579,30 @@ void Emu_DrawVideoWidgets()
         else
             show_player_micros = 0;
     }
+}
+
+void Emu_DrawVideo()
+{
+    if (!video_okay)
+        return;
+
+    if (overlay_texture && graphics_config.overlay_mode == TYPE_GRAPHICS_OVERLAY_MODE_BACKGROUND)
+        GUI_DrawTexture(overlay_texture, 0.0f, 0.0f);
+
+    GUI_Texture *video_texture = video_textures[video_texture_index];
+    if (video_texture)
+    {
+        if (video_shader)
+            GUI_DrawTextureShaderPartScalRotate(video_texture, video_shader, video_x, video_y, 0, 0, video_width, video_height, video_x_scale, video_y_scale, video_rotate_rad);
+        else
+            GUI_DrawTexturePartScaleRotate(video_texture, video_x, video_y, 0, 0, video_width, video_height, video_x_scale, video_y_scale, video_rotate_rad);
+    }
+
+    if (overlay_texture && graphics_config.overlay_mode == TYPE_GRAPHICS_OVERLAY_MODE_OVERLAY)
+        GUI_DrawTexture(overlay_texture, 0.0f, 0.0f);
+
+    if (Emu_IsGameRunning())
+        drawWidgets();
 }
 
 void Retro_VideoRefreshCallback(const void *data, unsigned width, unsigned height, size_t pitch)

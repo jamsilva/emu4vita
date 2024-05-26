@@ -36,7 +36,7 @@ typedef struct
     uint32_t *value;
     int local_key;
     uint8_t old_presseds[N_CTRL_PORTS];
-    uint32_t hold_count[N_CTRL_PORTS];
+    uint32_t hold_counts[N_CTRL_PORTS];
 } EmuKeyOption;
 
 typedef struct
@@ -44,7 +44,7 @@ typedef struct
     uint32_t *value;
     EmuGameEventAction action;
     uint8_t old_presseds[N_CTRL_PORTS];
-    uint32_t hold_count[N_CTRL_PORTS];
+    uint32_t hold_counts[N_CTRL_PORTS];
 } HotKeyOption;
 
 #define RETRO_N_PAD_BUTTONS 16
@@ -115,7 +115,7 @@ HotKeyOption hot_key_options[] = {
 };
 #define N_HOT_KEY_OPTIONS (sizeof(hot_key_options) / sizeof(HotKeyOption))
 
-static uint8_t homekey_old_pressed[N_CTRL_PORTS];
+static uint8_t homekey_old_presseds[N_CTRL_PORTS];
 static uint64_t homekey_disable_micros[N_CTRL_PORTS];
 static uint32_t emu_mapping_keys[N_CTRL_PORTS]; // bitmask
 static int input_okay = 0;
@@ -129,7 +129,7 @@ static void cleanInputKeys()
         for (j = 0; j < N_CTRL_PORTS; j++)
         {
             emu_key_options[i].old_presseds[j] = 0;
-            emu_key_options[i].hold_count[j] = 0;
+            emu_key_options[i].hold_counts[j] = 0;
         }
     }
 
@@ -138,13 +138,13 @@ static void cleanInputKeys()
         for (j = 0; j < N_CTRL_PORTS; j++)
         {
             hot_key_options[i].old_presseds[j] = 0;
-            hot_key_options[i].hold_count[j] = 0;
+            hot_key_options[i].hold_counts[j] = 0;
         }
     }
 
     for (i = 0; i < N_CTRL_PORTS; i++)
     {
-        homekey_old_pressed[i] = 0;
+        homekey_old_presseds[i] = 0;
     }
 }
 
@@ -203,16 +203,16 @@ static void AnalogToButtons(uint8_t lanalog_x, uint8_t lanalog_y, uint8_t ranalo
 
 static void LocalKeyToEmuKey(EmuKeyOption *option, int local_port, int map_port, uint32_t buttons)
 {
-    uint8_t cur_pressed = ((buttons & option->local_key) != 0);
+    uint8_t cur_pressed = ((buttons & option->local_key) == option->local_key);
     uint8_t old_pressed = option->old_presseds[local_port];
     option->old_presseds[local_port] = cur_pressed;
 
     if (cur_pressed)
     {
-        int hold_count = ++option->hold_count[local_port];
+        int hold_count = ++option->hold_counts[local_port];
         uint32_t config_key = *(option->value);
-        int trubo = config_key & TURBO_BITMASK_KEY;
-        uint32_t map_key = config_key & 0x0FFFFFFF;
+        int trubo = config_key & TURBO_KEY_BITMASK;
+        uint32_t map_key = config_key & RETRO_KEY_BITMASK;
         if (!map_key)
             return;
 
@@ -221,7 +221,7 @@ static void LocalKeyToEmuKey(EmuKeyOption *option, int local_port, int map_port,
     }
     else
     {
-        option->hold_count[local_port] = 0;
+        option->hold_counts[local_port] = 0;
     }
 }
 
@@ -241,8 +241,8 @@ static int onHotKeyEvent(int port, uint32_t buttons)
         hotkey_pressed = 0;
         option = &hot_key_options[i];
         config_key = *(option->value);
-        trubo = config_key & TURBO_BITMASK_KEY;
-        map_key = config_key & 0x0FFFFFFF;
+        trubo = config_key & TURBO_KEY_BITMASK;
+        map_key = config_key & LOCAL_CTRL_BUTTONS_BITMASK2;
         if (!map_key)
             continue;
 
@@ -252,23 +252,23 @@ static int onHotKeyEvent(int port, uint32_t buttons)
 
         if (cur_pressed)
         {
-            ++option->hold_count[port];
+            ++option->hold_counts[port];
             if (trubo)
             {
                 if (!old_pressed)
                 {
                     hotkey_pressed = 1;
                 }
-                else if (option->hold_count[port] >= 10)
+                else if (option->hold_counts[port] >= 10)
                 {
                     hotkey_pressed = 1;
-                    option->hold_count[port] = 6; // 第二次开始加快
+                    option->hold_counts[port] = 6; // 第二次开始加快
                 }
             }
         }
         else
         {
-            option->hold_count[port] = 0;
+            option->hold_counts[port] = 0;
             if (!trubo && old_pressed) // 连发时取消按键弹出事件，连发是(!old && cur)，非连发是(!cur && old)
                 hotkey_pressed = 1;
         }
@@ -290,8 +290,8 @@ static int onHotKeyEvent(int port, uint32_t buttons)
 static int onHomeKeyEvent(int prot, uint32_t buttons)
 {
     uint8_t cur_pressed = ((buttons & GUI_CTRL_BUTTON_HOME) == GUI_CTRL_BUTTON_HOME);
-    uint8_t old_pressed = homekey_old_pressed[prot];
-    homekey_old_pressed[prot] = cur_pressed;
+    uint8_t old_pressed = homekey_old_presseds[prot];
+    homekey_old_presseds[prot] = cur_pressed;
 
     if (cur_pressed)
     {
@@ -358,7 +358,7 @@ void Emu_PollInput()
         if (sceCtrlPeekBufferPositiveExt2(read_port, &ctrl_data, 1) < 0)
             continue;
 
-        ctrl_data.buttons &= GUI_CTRL_BUTTONS_BITMASK;
+        ctrl_data.buttons &= LOCAL_CTRL_BUTTONS_BITMASK;
 
         if (local_port == 0)
             TouchToButtons(&ctrl_data.buttons);
@@ -406,7 +406,7 @@ int16_t Retro_InputStateCallback(unsigned port, unsigned device, unsigned index,
         if (core_input_supports_bitmasks)
             res = emu_mapping_keys[port] & 0xFFFF;
         else
-            res = emu_mapping_keys[port] & RETRO_BITMASK_KEY(id);
+            res = emu_mapping_keys[port] & RETRO_TO_BITMASK_KEY(id);
     }
 
     return res;

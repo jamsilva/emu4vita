@@ -53,10 +53,11 @@
 #define MAX_CONFIG_VALUE_LENGTH 1024
 #define MAX_CONFIG_LINE_LENGTH 2048
 
-#define TURBO_BITMASK_KEY (1 << 31)
-#define RETRO_BITMASK_KEY(id) (1 << id)
-#define TURBO_RETRO_BITMASK_KEY(id) ((1 << id) | TURBO_BITMASK_KEY)
-#define TURBO_LOCAL_BITMASK_KEY(id) (id | TURBO_BITMASK_KEY)
+#define TURBO_KEY_BITMASK (1 << 31)
+#define RETRO_KEY_BITMASK 0x0FFFFFFF
+#define RETRO_TO_BITMASK_KEY(id) (1 << id)
+#define RETRO_TO_TURBO_BITMASK_KEY(id) ((1 << id) | TURBO_KEY_BITMASK)
+#define LOCAL_TO_TURBO_BITMASK_KEY(id) (id | TURBO_KEY_BITMASK)
 
 typedef enum DisplaySizeType
 {

@@ -596,7 +596,7 @@ int Setting_onKeyMapOptionItemUpdate(SettingMenu *menu, SettingMenuItem *menu_it
         }
     }
 
-    if (map_key & TURBO_BITMASK_KEY)
+    if (map_key & TURBO_KEY_BITMASK)
     {
         int len = strlen(menu_item->option_name.string);
         char *p = menu_item->option_name.string + len;
