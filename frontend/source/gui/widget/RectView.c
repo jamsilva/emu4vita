@@ -123,7 +123,7 @@ int RectViewInit(RectView *rectView)
     if (!rectView)
         return -1;
 
-    memset(rectView, 0, sizeof(ImageView));
+    memset(rectView, 0, sizeof(RectView));
 
     rectView->viewdata = calloc(1, sizeof(RectViewData));
     if (!rectView->viewdata)

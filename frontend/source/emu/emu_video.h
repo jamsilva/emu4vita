@@ -21,8 +21,8 @@ int Emu_DeinitVideo();
 GUI_Texture *Emu_GetCurrentVideoTexture();
 GUI_Texture *Emu_GetNextVideoTexture();
 int Emu_GetVideoDisplayRotateCW();
-void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height);
-void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height);
+void Emu_GetVideoBaseDimensions(uint32_t *width, uint32_t *height);
+void Emu_GetVideoDisplayDimensions(uint32_t *width, uint32_t *height);
 
 void *Emu_GetVideoScreenshotData(uint32_t *width, uint32_t *height, uint32_t *size, int rotate_cw);
 int Emu_SaveVideoScreenshot(char *path);

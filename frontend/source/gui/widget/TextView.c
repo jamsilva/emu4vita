@@ -303,7 +303,7 @@ int TextViewInit(TextView *textView)
     if (!textView)
         return -1;
 
-    memset(textView, 0, sizeof(ImageView));
+    memset(textView, 0, sizeof(TextView));
 
     textView->viewdata = calloc(1, sizeof(TextViewData));
     if (!textView->viewdata)

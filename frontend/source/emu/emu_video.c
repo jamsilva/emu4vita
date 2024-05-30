@@ -106,7 +106,7 @@ int Emu_GetVideoDisplayRotateCW() // Clockwise
         return graphics_config.display_rotate;
 }
 
-void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
+void Emu_GetVideoBaseDimensions(uint32_t *width, uint32_t *height)
 {
     if (!width || !height)
         return;
@@ -168,7 +168,7 @@ void Emu_GetVideoBaseWH(uint32_t *width, uint32_t *height)
     *width = *height * aspect_ratio;
 }
 
-void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
+void Emu_GetVideoDisplayDimensions(uint32_t *width, uint32_t *height)
 {
     OverlayEntryData *overlay_data = NULL;
     if (graphics_overlay_list && graphics_config.overlay_select > 0)
@@ -188,7 +188,7 @@ void Emu_GetVideoDisplayWH(uint32_t *width, uint32_t *height)
     uint32_t new_width = 0, new_height = 0;
     float aspect_ratio;
 
-    Emu_GetVideoBaseWH(&base_width, &base_height);
+    Emu_GetVideoBaseDimensions(&base_width, &base_height);
 
     int rotate_cw = Emu_GetVideoDisplayRotateCW();
     if (rotate_cw == TYPE_DISPLAY_ROTATE_CW_90 || rotate_cw == TYPE_DISPLAY_ROTATE_CW_270)
@@ -300,7 +300,7 @@ int Emu_SaveVideoScreenshot(char *path)
     CreateFolder(parent_path);
 
     uint32_t base_width, base_height;
-    Emu_GetVideoBaseWH(&base_width, &base_height);
+    Emu_GetVideoBaseDimensions(&base_width, &base_height);
 
     uint32_t screenshot_width, screenshot_height;
     int rotate_cw = Emu_GetVideoDisplayRotateCW();
@@ -450,7 +450,7 @@ static int updateVideoDisplay()
     video_rotate_rad = rotate_cw * radian;
 
     // Width & height
-    Emu_GetVideoDisplayWH(&width, &height);
+    Emu_GetVideoDisplayDimensions(&width, &height);
 
     // Coord
     video_x = GUI_SCREEN_HALF_WIDTH;

@@ -884,7 +884,7 @@ int ListViewInit(ListView *listView)
     if (!listView)
         return -1;
 
-    memset(listView, 0, sizeof(Layout));
+    memset(listView, 0, sizeof(ListView));
 
     listView->viewdata = calloc(1, sizeof(ListViewData));
     if (!listView->viewdata)

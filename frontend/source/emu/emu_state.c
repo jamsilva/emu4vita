@@ -232,7 +232,7 @@ int Emu_SaveState(int num)
 
     // Save state meta
     uint32_t base_width, base_height;
-    Emu_GetVideoBaseWH(&base_width, &base_height);
+    Emu_GetVideoBaseDimensions(&base_width, &base_height);
 
     int rotate_cw = Emu_GetVideoDisplayRotateCW();
     if (rotate_cw == TYPE_DISPLAY_ROTATE_CW_90 || rotate_cw == TYPE_DISPLAY_ROTATE_CW_270)
