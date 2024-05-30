@@ -317,7 +317,7 @@ int ListViewDraw(ListView *listView)
 View *ListViewFindItemViewByNum(ListView *listView, int n)
 {
     if (!listView || !listView->viewdata)
-        return 0;
+        return NULL;
 
     ListViewData *listData = (ListViewData *)listView->viewdata;
     LinkedListEntry *entry = LinkedListFindByNum(listData->items, n);

@@ -88,6 +88,8 @@ static int context_menu_items[] = {
 #define MAX_PREVIEW_TEXTURES 2
 
 // Thread
+
+static SceKernelLwMutexWork browser_mutex = {0};
 static SceUID browser_thid = -1;
 static int browser_run = 0;
 
@@ -428,6 +430,9 @@ static int refreshFileList(int pos, int update_view)
     if (!file_list)
         return -1;
 
+    // 刷新列表需要加锁，因为线程里在读取预览图需要用到列表信息
+    sceKernelLockLwMutex(&browser_mutex, 1, NULL);
+
     int ret = 0, res = 0;
     int focus_pos = pos;
     FileListData *ls_data = (FileListData *)LinkedListGetListData(file_list);
@@ -453,6 +458,7 @@ static int refreshFileList(int pos, int update_view)
         Browser_RequestRefreshPreview();
     }
 
+    sceKernelUnlockLwMutex(&browser_mutex, 1);
     return ret;
 }
 
@@ -729,17 +735,27 @@ static int browserThreadEntry(SceSize args, void *argp)
     int focus_pos = 0;
     int focus_changed = 0;
     GUI_Texture *texture = NULL;
+    int cur_path_is_game = 0;
 
     while (browser_run)
     {
+        // 获取列表信息需要加锁，因为主线程有可能在刷新列表，不加锁会导致崩溃
+        sceKernelLockLwMutex(&browser_mutex, 1, NULL);
+
         focus_pos = ListViewGetFocusPos(file_listview);
         focus_changed = (old_dir_level != dir_level || old_focus_pos != focus_pos);
 
         if (preview_refresh_wait || (!preview_need_refresh && !focus_changed))
         {
+            sceKernelUnlockLwMutex(&browser_mutex, 1);
             sceKernelDelayThread(1000);
             continue;
         }
+
+        cur_path_is_game = CurrentPathIsGame();
+        texture = getPreviewTexture();
+
+        sceKernelUnlockLwMutex(&browser_mutex, 1);
 
         GUI_LockDrawMutex();
 
@@ -760,10 +776,16 @@ static int browserThreadEntry(SceSize args, void *argp)
             }
         }
 
+        if (texture)
+        {
+            preview_textures[preview_texture_front] = texture;
+            updatePreviewImageView(preview_textures[preview_texture_front]);
+        }
+
         if (focus_changed)
             Setting_SetStateSelectId(0);
 
-        if (CurrentPathIsGame())
+        if (cur_path_is_game)
         {
             button_instructions[1].instruction = LANG_START_GAME;
             button_instructions[2].visibility = 1;
@@ -775,15 +797,6 @@ static int browserThreadEntry(SceSize args, void *argp)
         }
 
         GUI_UnlockDrawMutex();
-
-        texture = getPreviewTexture();
-        if (texture)
-        {
-            GUI_LockDrawMutex();
-            preview_textures[preview_texture_front] = texture;
-            updatePreviewImageView(preview_textures[preview_texture_front]);
-            GUI_UnlockDrawMutex();
-        }
     }
 
     int i;
@@ -860,6 +873,9 @@ static int onStartActivity(GUI_Activity *activity)
     if (!file_list)
         return -1;
 
+    // 创建线程锁
+    sceKernelCreateLwMutex(&browser_mutex, "browser_mutex", 2, 0, NULL);
+
     // 创建Activity视图
     createContentView();
 
@@ -882,6 +898,7 @@ static int onFinishActivity(GUI_Activity *activity)
 {
     finishBrowserThread();
     destroyContentView();
+    sceKernelDeleteLwMutex(&browser_mutex);
     LinkedListDestroy(file_list);
     file_list = NULL;
     return 0;
