@@ -61,8 +61,9 @@ static void freeCoreValidExtensions()
                 free(core_valid_extensions[i]);
         }
         free(core_valid_extensions);
-        core_valid_extensions = NULL;
     }
+    core_valid_extensions = NULL;
+    n_core_valid_extensions = 0;
 }
 
 static int creatCoreValidExtensions()
@@ -112,22 +113,22 @@ static int creatCoreValidExtensions()
         p = sep + 1;
     }
 
-    // printf("n_core_valid_extensions: %d\n", n_core_valid_extensions);
+    // APP_LOG("n_core_valid_extensions: %d\n", n_core_valid_extensions);
     // for (i = 0; i < n_core_valid_extensions; i++)
-    //     printf("core_valid_extensions[%d]: %s\n", i, core_valid_extensions[i]);
+    //    APP_LOG("core_valid_extensions[%d]: %s\n", i, core_valid_extensions[i]);
 
     return ret;
 }
 
 int Emu_IsValidExtension(const char *ext)
 {
-    if (!ext)
+    if (!ext || !core_valid_extensions)
         return 0;
 
     int i;
     for (i = 0; i < n_core_valid_extensions; i++)
     {
-        if (strcasecmp(ext, core_valid_extensions[i]) == 0)
+        if (core_valid_extensions[i] && strcasecmp(ext, core_valid_extensions[i]) == 0)
             return 1;
     }
 

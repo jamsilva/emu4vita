@@ -98,11 +98,13 @@ static int FileListCompareByName(void *data1, void *data2)
     int ret = -1;
     FileEntryData *f_data1 = (FileEntryData *)data1;
     FileEntryData *f_data2 = (FileEntryData *)data2;
+    int remove_slash1 = 0;
+    int remove_slash2 = 0;
 
     if (f_data1->is_folder)
-        RemoveEndSlash(f_data1->name);
+        remove_slash1 = RemoveEndSlash(f_data1->name);
     if (f_data2->is_folder)
-        RemoveEndSlash(f_data2->name);
+        remove_slash2 = RemoveEndSlash(f_data2->name);
 
     // Sort by name within the same type
     if (f_data1->is_folder == f_data2->is_folder)
@@ -110,9 +112,9 @@ static int FileListCompareByName(void *data1, void *data2)
     else
         ret = f_data1->is_folder ? -1 : 1;
 
-    if (f_data1->is_folder)
+    if (remove_slash1)
         AddEndSlash(f_data1->name);
-    if (f_data2->is_folder)
+    if (remove_slash2)
         AddEndSlash(f_data2->name);
 
     return ret;
@@ -142,7 +144,7 @@ int FileListGetDeviceEntries(LinkedList *list, int sort)
             memset(&stat, 0, sizeof(SceIoStat));
             if (sceIoGetstat(devices[i], &stat) >= 0)
             {
-                FileEntryData *e_data = malloc(sizeof(FileEntryData));
+                FileEntryData *e_data = calloc(1, sizeof(FileEntryData));
                 if (e_data)
                 {
                     e_data->name_length = strlen(devices[i]);
@@ -215,7 +217,7 @@ int FileListGetDirectoryEntries(LinkedList *list, const char *path, int sort)
 
             if (is_folder)
             {
-                e_data->name_length = strlen(dir.d_name) + 1;
+                e_data->name_length = strlen(dir.d_name) + 1; // +1 for end slash
                 e_data->name = malloc(e_data->name_length + 1);
                 strcpy(e_data->name, dir.d_name);
                 AddEndSlash(e_data->name);
@@ -240,7 +242,7 @@ int FileListGetDirectoryEntries(LinkedList *list, const char *path, int sort)
 
 int FileListGetEntries(LinkedList *list, const char *path, int sort)
 {
-    if (!list)
+    if (!list || !path)
         return -1;
 
     if (strcasecmp(path, HOME_PATH) == 0)

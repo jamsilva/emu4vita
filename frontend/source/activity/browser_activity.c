@@ -763,20 +763,20 @@ static int browserThreadEntry(SceSize args, void *argp)
         old_dir_level = dir_level;
         old_focus_pos = focus_pos;
 
-        if (preview_textures[preview_texture_front])
+        if (preview_textures[preview_texture_front]) // 更新新旧预览图位置
         {
             preview_texture_back = preview_texture_front;
             preview_texture_back_color = preview_texture_front_color;
             preview_texture_front = (preview_texture_front + 1) % MAX_PREVIEW_TEXTURES;
             preview_texture_front_color = 0x0FFFFFFF;
-            if (preview_textures[preview_texture_front])
+            if (preview_textures[preview_texture_front]) // 新的预览图位置上若有数据，将其释放
             {
                 GUI_DestroyTexture(preview_textures[preview_texture_front]);
                 preview_textures[preview_texture_front] = NULL;
             }
         }
 
-        if (texture)
+        if (texture) // 如果读取新预览图成功，将新预览图更新到控件上
         {
             preview_textures[preview_texture_front] = texture;
             updatePreviewImageView(preview_textures[preview_texture_front]);
@@ -914,15 +914,21 @@ static int onBeforeDrawActivity(GUI_Activity *activity)
     const GUI_Texture *cur_preview_tex = ImageViewGetTexture(preview_imageview);
     if (cur_preview_tex)
     {
-        if (cur_preview_tex == preview_textures[preview_texture_back] && preview_texture_back_color != 0x00FFFFFF)
+        if (cur_preview_tex == preview_textures[preview_texture_back]) // 旧预览图
         {
-            preview_texture_back_color = getGradualColor(preview_texture_back_color, 0, 0xFF / 10);
-            ImageViewSetTintColor(preview_imageview, preview_texture_back_color);
+            if (preview_texture_back_color != 0x00FFFFFF) // 逐渐透明
+            {
+                preview_texture_back_color = getGradualColor(preview_texture_back_color, 0, 0xFF / 10);
+                ImageViewSetTintColor(preview_imageview, preview_texture_back_color);
+            }
         }
-        else if (cur_preview_tex == preview_textures[preview_texture_front] && preview_texture_front_color != 0xFFFFFFFF)
+        else if (cur_preview_tex == preview_textures[preview_texture_front]) // 当前预览图
         {
-            preview_texture_front_color = getGradualColor(preview_texture_front_color, 0xFF, 0xFF / 10);
-            ImageViewSetTintColor(preview_imageview, preview_texture_front_color);
+            if (preview_texture_front_color != 0xFFFFFFFF) // 逐渐显现
+            {
+                preview_texture_front_color = getGradualColor(preview_texture_front_color, 0xFF, 0xFF / 10);
+                ImageViewSetTintColor(preview_imageview, preview_texture_front_color);
+            }
         }
     }
 
