@@ -198,7 +198,10 @@ int FileListGetDirectoryEntries(LinkedList *list, const char *path, int sort)
             else
             {
                 const char *ext = strrchr(dir.d_name, '.');
-                if (!ext++ || !Emu_IsValidExtension(ext)) // 非原生格式游戏
+                if (!ext++)
+                    continue;
+
+                if (!Emu_IsValidExtension(ext)) // 非原生格式游戏
                 {
 #if defined(WANT_ARCHIVE_ROM)
                     if (!Archive_GetDriver(ext)) // 测试是否为支持的压缩包格式
