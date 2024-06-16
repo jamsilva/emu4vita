@@ -1868,7 +1868,7 @@ int zip_entry_fread(struct zip_t *zip, const char *filename)
     return ZIP_ENOFILE;
   }
 
-#if defined(_MSC_VER) || defined(PS4)
+#if defined(_MSC_VER) || defined(PS4) || defined(VITA)
   (void)xattr; // unused
 #else
   if (!mz_zip_reader_file_stat(pzip, idx, &info))
