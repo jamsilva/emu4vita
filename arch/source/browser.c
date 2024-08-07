@@ -49,8 +49,7 @@
 #define ICON_SELVIEW_BORDER_COLOR 0xE0F0F0F0
 #define ICON_SELVIEW_BG_COLOR 0x3F1F1F1F
 
-#define MAX_ICON_STEP_COUNT 10
-#define MAX_BORDER_COLOR_STEP_COUNT 30
+#define MAX_ICON_STEP_COUNT 16
 
 // CORE entries
 #define CORE_ITEMVIEW_PADDING 8
@@ -254,28 +253,34 @@ static void initSoftwareEntriesLayout()
 static void updateSoftwareEntriesLayout()
 {
     float old_current_sx = icon_current_sx;
+    int focus_scale_enabled = 1;
 
     if (icon_current_sx < icon_target_sx)
     {
         icon_current_sx += icon_scroll_step;
         if (icon_current_sx > icon_target_sx)
             icon_current_sx = icon_target_sx;
+        if ((icon_target_sx - icon_current_sx) / icon_scroll_step > MAX_ICON_STEP_COUNT / 2)
+            focus_scale_enabled = 0;
     }
     else if (icon_current_sx > icon_target_sx)
     {
         icon_current_sx -= icon_scroll_step;
         if (icon_current_sx < icon_target_sx)
             icon_current_sx = icon_target_sx;
+        if ((icon_current_sx - icon_target_sx) / icon_scroll_step > MAX_ICON_STEP_COUNT / 2)
+            focus_scale_enabled = 0;
     }
-
-    float real_scroll_step = icon_current_sx - old_current_sx;
 
     int target_w, target_h;
     float w_scale_step = (float)(ICON_FOCUS_WIDTH - ICON_UNFOCUS_WIDTH) / MAX_ICON_STEP_COUNT;
     float h_scale_step = (float)(ICON_FOCUS_HIEGHT - ICON_UNFOCUS_HIEGHT) / MAX_ICON_STEP_COUNT;
+    float w_scale_step2 = w_scale_step * 2;
+    float h_scale_step2 = h_scale_step * 2;
 
-    float x = icon_current_sx;
-    float y = icon_current_sy;
+    float target_x = icon_current_sx;
+    float target_y = icon_current_sy;
+    float x_scroll_step = icon_current_sx - old_current_sx;
     float x_scroll_step2 = w_scale_step + (float)(ICON_FOCUS_MARGIN - ICON_UNFOCUS_MARGIN) / MAX_ICON_STEP_COUNT;
 
     int i;
@@ -283,22 +288,27 @@ static void updateSoftwareEntriesLayout()
     {
         IconLayout *layout = &software_entries[i].layout;
 
-        layout->x += real_scroll_step;
-        layout->y = y;
+        layout->x += x_scroll_step;
+        layout->y = target_y;
+        target_w = layout->w;
+        target_h = layout->h;
 
         if (i == setting_config.software_pos)
         {
-            target_w = ICON_FOCUS_WIDTH;
-            target_h = ICON_FOCUS_HIEGHT;
+            if (focus_scale_enabled)
+            {
+                target_w = ICON_FOCUS_WIDTH;
+                target_h = ICON_FOCUS_HIEGHT;
+            }
 
             if (layout->h == ICON_FOCUS_HIEGHT)
                 layout->shortname_color = getGradualColor(layout->shortname_color, COLOR_GET_ALPHA(ICON_SHORT_NAME_COLOR), COLOR_GET_ALPHA(ICON_SHORT_NAME_COLOR) / MAX_ICON_STEP_COUNT);
             layout->shortname_bg_color = getGradualColor(layout->shortname_bg_color, COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR), COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR) / MAX_ICON_STEP_COUNT);
             layout->selview_bg_color = getGradualColor(layout->selview_bg_color, COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR), COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR) / MAX_ICON_STEP_COUNT);
-            if (!core_entries_open)
-                layout->selview_border_color = getGradualColor(layout->selview_border_color, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR), COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / MAX_BORDER_COLOR_STEP_COUNT);
-            else
+            if (core_entries_open)
                 layout->selview_border_color = getGradualColor(layout->selview_border_color, 0, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / MAX_ICON_STEP_COUNT);
+            else if (focus_scale_enabled)
+                layout->selview_border_color = getGradualColor(layout->selview_border_color, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR), COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / MAX_ICON_STEP_COUNT);
         }
         else
         {
@@ -308,19 +318,19 @@ static void updateSoftwareEntriesLayout()
             layout->shortname_color = COLOR_SET_ALPHA(ICON_SHORT_NAME_COLOR, 0);
             layout->shortname_bg_color = getGradualColor(layout->shortname_bg_color, 0, COLOR_GET_ALPHA(ICON_SHORT_NAME_BG_COLOR) / MAX_ICON_STEP_COUNT);
             layout->selview_bg_color = getGradualColor(layout->selview_bg_color, 0, COLOR_GET_ALPHA(ICON_SELVIEW_BG_COLOR) / MAX_ICON_STEP_COUNT);
-            layout->selview_border_color = getGradualColor(layout->selview_border_color, 0, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / MAX_BORDER_COLOR_STEP_COUNT);
+            layout->selview_border_color = getGradualColor(layout->selview_border_color, 0, COLOR_GET_ALPHA(ICON_SELVIEW_BORDER_COLOR) / (MAX_ICON_STEP_COUNT / 2));
         }
 
         // Scale icon width
         if (layout->w < target_w)
         {
-            layout->w += w_scale_step;
+            layout->w += w_scale_step2;
             if (layout->w > target_w)
                 layout->w = target_w;
         }
         else if (layout->w > target_w)
         {
-            layout->w -= w_scale_step;
+            layout->w -= w_scale_step2;
             if (layout->w < target_w)
                 layout->w = target_w;
         }
@@ -328,29 +338,29 @@ static void updateSoftwareEntriesLayout()
         // Scale icon height
         if (layout->h < target_h)
         {
-            layout->h += h_scale_step;
+            layout->h += h_scale_step2;
             if (layout->h > target_h)
                 layout->h = target_h;
         }
         else if (layout->h > target_h)
         {
-            layout->h -= h_scale_step;
+            layout->h -= h_scale_step2;
             if (layout->h < target_h)
                 layout->h = target_h;
         }
 
         // Scale icon x
-        if (layout->x < x)
+        if (layout->x < target_x)
         {
             layout->x += x_scroll_step2;
-            if (layout->x > x)
-                layout->x = x;
+            if (layout->x > target_x)
+                layout->x = target_x;
         }
-        else if (layout->x > x)
+        else if (layout->x > target_x)
         {
             layout->x -= x_scroll_step2;
-            if (layout->x < x)
-                layout->x = x;
+            if (layout->x < target_x)
+                layout->x = target_x;
         }
 
         int icon_w = ICON_UNFOCUS_WIDTH;
@@ -361,17 +371,15 @@ static void updateSoftwareEntriesLayout()
                 icon_w = ICON_FOCUS_WIDTH;
             margin_r = ICON_FOCUS_MARGIN;
         }
-        x += (icon_w + margin_r);
+        target_x += (icon_w + margin_r);
     }
 
     if (core_entries_open)
-    {
-        // 图标逐渐不见
+    { // 图标逐渐不见
         icon_tint_color = getGradualColor(icon_tint_color, 0, COLOR_GET_ALPHA(ICON_TINT_COLOR) / MAX_ICON_STEP_COUNT);
     }
     else
-    {
-        // 图标逐渐可见
+    { // 图标逐渐可见
         icon_tint_color = getGradualColor(icon_tint_color, COLOR_GET_ALPHA(ICON_TINT_COLOR), COLOR_GET_ALPHA(ICON_TINT_COLOR) / MAX_ICON_STEP_COUNT);
     }
 }
@@ -404,8 +412,7 @@ static void moveSoftwareEntriesPos(int type)
 static void updateCoreEntriesLayout()
 {
     if (core_entries_open)
-    {
-        // 核心列表文字和背景逐渐可见
+    { // 核心列表文字和背景逐渐可见
         core_name_color = getGradualColor(core_name_color, COLOR_GET_ALPHA(CORE_ITEMVIEW_NAME_COLOR), COLOR_GET_ALPHA(CORE_ITEMVIEW_NAME_COLOR) / MAX_ICON_STEP_COUNT);
         core_bg_color = getGradualColor(core_bg_color, COLOR_GET_ALPHA(CORE_ITEMVIEW_BG_COLOR), COLOR_GET_ALPHA(CORE_ITEMVIEW_BG_COLOR) / MAX_ICON_STEP_COUNT);
         core_sel_color = getGradualColor(core_sel_color, COLOR_GET_ALPHA(CORE_ITEMVIEW_SEL_COLOR), COLOR_GET_ALPHA(CORE_ITEMVIEW_SEL_COLOR) / MAX_ICON_STEP_COUNT);
