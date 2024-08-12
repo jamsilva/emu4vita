@@ -66,15 +66,6 @@ typedef View ListView;
 #define ListViewGetMeasuredContentSize(listView, measured_content_w, measured_content_h) ViewGetMeasuredContentSize(listView, measured_content_w, measured_content_h)
 #define ListViewGetWrapContentSize(listView, wrap_content_w, wrap_content_h) ViewGetWrapContentSize(listView, wrap_content_w, wrap_content_h)
 
-int ListViewSetList(ListView *listView, void *list);
-void *ListViewGetList(ListView *listView);
-
-int ListViewRefreshtList(ListView *listView);
-
-int ListViewSetOnGetListLengthCallback(ListView *listView, int (*onGetListLength)(void *list));
-int ListViewSetOnGetListHeadEntryCallback(ListView *listView, void *(*onGetListHeadEntry)(void *list));
-int ListViewSetOnGetListNextEntryCallback(ListView *listView, void *(*onGetListNextEntry)(void *list, void *entry, int id));
-int ListViewSetOnNewItemViewCallback(ListView *listView, View *(*onNewItemView)(void *list, void *entry, int id));
 int ListViewSetOnItemClickCallback(ListView *listView, int (*onItemClick)(ListView *listView, View *itemView, int id));         // Wait for support
 int ListViewSetOnItemLongClickCallback(ListView *listView, int (*onItemLongClick)(ListView *listView, View *itemView, int id)); // Wait for support
 

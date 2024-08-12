@@ -46,37 +46,32 @@ GUI_Activity about_activity = {
 static Layout *about_layout = NULL;
 static ListView *about_listView = NULL;
 
-static int onGetListLength(void *list)
+static int refreshListView()
 {
-    return list ? N_ABOUT_TEXTS : 0;
-}
+    ItemView *itemView;
+    int i;
 
-static void *onGetListHeadEntry(void *list)
-{
-    return list ? ((void **)list)[0] : NULL;
-}
+    if (!about_listView)
+        return -1;
 
-static void *onGetListNextEntry(void *list, void *entry, int id)
-{
-    int next_id = id + 1;
-    if (list && next_id >= 0 && next_id <= N_ABOUT_TEXTS - 1)
-        return ((void **)list)[next_id];
-    return NULL;
-}
+    ListViewEmptyItemViews(about_listView);
 
-static View *onNewItemView(void *list, void *entry, int id)
-{
-    ItemView *itemView = NewItemView();
-    if (!itemView)
-        return NULL;
+    for (i = 0; i < N_ABOUT_TEXTS; ++i)
+    {
+        itemView = NewItemView();
+        if (!itemView)
+            break;
 
-    ItemViewSetLayoutSize(itemView, TYPE_LAYOUT_SIZE_MATH_PARENT, TYPE_LAYOUT_SIZE_WRAP_CONTENT);
-    ItemViewSetPadding(itemView, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_T, ITEMVIEW_PADDING_T);
-    ItemViewSetNameTextColor(itemView, TEXT_COLOR);
-    ItemViewSetNameText(itemView, (const char *)entry);
-    ItemViewSetUserData(itemView, entry);
+        ItemViewSetLayoutSize(itemView, TYPE_LAYOUT_SIZE_MATH_PARENT, TYPE_LAYOUT_SIZE_WRAP_CONTENT);
+        ItemViewSetPadding(itemView, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_T, ITEMVIEW_PADDING_T);
+        ItemViewSetNameTextColor(itemView, TEXT_COLOR);
+        ItemViewSetNameText(itemView, about_texts[i]);
+        ListViewAddItemView(about_listView, itemView);
+    }
 
-    return itemView;
+    ListViewMeasure(about_listView);
+
+    return i;
 }
 
 static int createContentView()
@@ -106,12 +101,6 @@ static int createContentView()
     ListViewSetOrientation(about_listView, TYPE_LAYOUT_ORIENTATION_VERTICAL);
     ListViewSetPadding(about_listView, LISTVIEW_PADDING_L, LISTVIEW_PADDING_L, LISTVIEW_PADDING_T, LISTVIEW_PADDING_T);
     ListViewSetBgColor(about_listView, GUI_DEF_COLOR_BG);
-    ListViewSetOnGetListLengthCallback(about_listView, onGetListLength);
-    ListViewSetOnGetListHeadEntryCallback(about_listView, onGetListHeadEntry);
-    ListViewSetOnGetListNextEntryCallback(about_listView, onGetListNextEntry);
-    ListViewSetOnNewItemViewCallback(about_listView, onNewItemView);
-    ListViewSetList(about_listView, about_texts);
-    ListViewRefreshtList(about_listView);
     LayoutAddView(about_layout, about_listView);
 
     LayoutMeasure(about_layout);
@@ -132,6 +121,7 @@ static int onStartActivity(GUI_Activity *activity)
 {
     about_activity.wallpaper = GUI_GetImage(ID_GUI_IMAGE_WALLPAPER);
     createContentView();
+    refreshListView();
     return 0;
 }
 

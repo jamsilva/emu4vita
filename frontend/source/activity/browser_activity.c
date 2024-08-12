@@ -142,40 +142,42 @@ static uint32_t getGradualColor(uint32_t cur_color, int target_alpha, int step_a
     return COLOR_SET_ALPHA(cur_color, cur_alpha);
 }
 
-static int onGetFileListLength(void *list)
+static int refreshFileListView()
 {
-    return LinkedListGetLength((LinkedList *)list);
-}
+    ItemView *itemView;
+    LinkedListEntry *entry;
+    FileEntryData *data;
+    int n;
 
-static void *onGetFileListHeadEntry(void *list)
-{
-    return LinkedListHead((LinkedList *)list);
-}
+    if (!file_listview || !file_list)
+        return -1;
 
-static void *onGetFileListNextEntry(void *list, void *entry, int id)
-{
-    return LinkedListNext((LinkedListEntry *)entry);
-}
+    ListViewEmptyItemViews(file_listview);
 
-static View *onNewFileListItemView(void *list, void *entry, int id)
-{
-    ItemView *itemView = NewItemView();
-    if (!itemView)
-        return NULL;
-
-    ItemViewSetLayoutSize(itemView, TYPE_LAYOUT_SIZE_MATH_PARENT, TYPE_LAYOUT_SIZE_WRAP_CONTENT);
-    ItemViewSetPadding(itemView, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_T, ITEMVIEW_PADDING_T);
-
-    if (entry)
+    entry = LinkedListHead(file_list);
+    n = 0;
+    while (entry)
     {
-        FileEntryData *e_data = (FileEntryData *)LinkedListGetEntryData((LinkedListEntry *)entry);
-        ItemViewSetNameText(itemView, e_data->name);
-        ItemViewSetNameTextColor(itemView, e_data->is_folder ? FOLDER_TEXT_COLOR : FILE_TEXT_COLOR);
+        itemView = NewItemView();
+        if (!itemView)
+            break;
+        data = (FileEntryData *)LinkedListGetEntryData((LinkedListEntry *)entry);
+
+        ItemViewSetLayoutSize(itemView, TYPE_LAYOUT_SIZE_MATH_PARENT, TYPE_LAYOUT_SIZE_WRAP_CONTENT);
+        ItemViewSetPadding(itemView, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_L, ITEMVIEW_PADDING_T, ITEMVIEW_PADDING_T);
+        ItemViewSetNameText(itemView, data->name);
+        ItemViewSetNameTextColor(itemView, data->is_folder ? FOLDER_TEXT_COLOR : FILE_TEXT_COLOR);
         ItemViewSetNameTextScollEnabled(itemView, 1);
         ItemViewSetUserData(itemView, entry);
+        ListViewAddItemView(file_listview, itemView);
+
+        entry = LinkedListNext(entry);
+        ++n;
     }
 
-    return itemView;
+    ListViewMeasure(file_listview);
+
+    return n;
 }
 
 static int createContentView()
@@ -244,11 +246,6 @@ static int createContentView()
     ListViewSetBgColor(file_listview, GUI_DEF_COLOR_BG);
     ListViewSetCursorEnabled(file_listview, 1);
     ListViewSetCursorColor(file_listview, ITEMVIEW_COLOR_FOCUS);
-    ListViewSetOnGetListLengthCallback(file_listview, onGetFileListLength);
-    ListViewSetOnGetListHeadEntryCallback(file_listview, onGetFileListHeadEntry);
-    ListViewSetOnGetListNextEntryCallback(file_listview, onGetFileListNextEntry);
-    ListViewSetOnNewItemViewCallback(file_listview, onNewFileListItemView);
-    ListViewSetList(file_listview, file_list);
     LayoutAddViewAbove(layout2, file_listview, preview_imageview);
 
     // 更新文件列表和预览图布局
@@ -452,8 +449,7 @@ static int refreshFileList(int pos, int update_view)
     {
         TextViewSetText(path_textview, ls_data->path);
         TextViewMeasure(path_textview);
-        ListViewRefreshtList(file_listview);
-        ListViewMeasure(file_listview);
+        refreshFileListView();
         ListViewSetFocusPos(file_listview, focus_pos, 0);
         Browser_RequestRefreshPreview();
     }
@@ -848,12 +844,11 @@ static int finishBrowserThread()
 
 static void onFileListViewItemClick(ListView *listView, void *itemView, int id)
 {
-    LinkedList *list = (LinkedList *)ListViewGetList(listView);
     LinkedListEntry *entry;
     if (itemView)
-        entry = ItemViewGetUserData((ItemView *)itemView);
+        entry = (LinkedListEntry *)ItemViewGetUserData((ItemView *)itemView);
     else
-        entry = LinkedListFindByNum(list, id);
+        entry = LinkedListFindByNum(file_list, id);
     FileEntryData *data = (FileEntryData *)LinkedListGetEntryData(entry);
     if (data)
     {
