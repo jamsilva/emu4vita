@@ -139,20 +139,32 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
 
         code->address = StringToHexdecimal(p); // 十六进制address
 
-        p2 = strchr(p, ',');       // 查找value分割符
-        if (!p2 || p2 >= next - 1) // 如果失败，尝试读取下一组
+        p2 = strnchr(p, next - p, ':'); // 查找value分割符
+        if (!p2 || p2 + 1 >= next)      // 如果失败，尝试读取下一组
             goto NEXT;
         p = p2 + 1;
         code->value = StringToHexdecimal(p); // 十六进制value
 
-        p2 = strchr(p, ',');       // 查找bytes分割符
-        if (!p2 || p2 >= next - 1) // 如果失败，尝试读取下一组
-            goto NEXT;
-        p = p2 + 1;
-        code->bytes = StringToDecimal(p); // 十进制bytes
+        p2 = strnchr(p, next - p, '&'); // 查找mask分割符
+        if (!p2)
+            p2 = next;
 
-        p2 = strchr(p, ',');       // 查找mask分割符
-        if (!p2 || p2 >= next - 1) // 如果失败，按照字节使用默认的mask
+        int bytes = p2 - p;
+        if (bytes <= 2) // 2位十六进制为1字节
+            code->bytes = 1;
+        else if (bytes <= 4) // 4位十六进制为2字节
+            code->bytes = 2;
+        else if (bytes <= 8) // 8位十六进制为4字节
+            code->bytes = 4;
+        else
+            goto NEXT;
+
+        if (p2 != next && p2 + 1 < next)
+        {
+            p = p2 + 1;
+            code->mask = StringToHexdecimal(p); // 十六进制mask
+        }
+        else // 没有mask参数，则按照字节数使用默认的mask
         {
             if (code->bytes == 1) // 1字节
                 code->mask = 0xFF;
@@ -160,11 +172,8 @@ static int getCheatValue(char *str, CheatValue **values, int *n_values, int *max
                 code->mask = 0xFFFF;
             else if (code->bytes == 4) // 4字节
                 code->mask = 0xFFFFFFFF;
-        }
-        else
-        {
-            p = p2 + 1;
-            code->mask = StringToHexdecimal(p); // 十六进制mask
+            else
+                goto NEXT;
         }
 
         value->n_codes++; // 匹配成功，实际数量加1

@@ -389,7 +389,7 @@ static GUI_Texture *createOverlayTexture()
         overlay_data = (OverlayEntryData *)LinkedListGetEntryData(entry);
     }
 
-    if (!overlay_data || !overlay_data->image_name) // No find
+    if (!overlay_data || !overlay_data->image_name) // No found
         return NULL;
 
     char path[MAX_PATH_LENGTH];

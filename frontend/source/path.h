@@ -14,7 +14,7 @@ int MakeSavefilePath(char *path, int id);
 int MakeCheatPath(char *path);
 int MakeCheatPath2(char *path);
 
-int MakePreviewPath(char *path, char *ext);
+int MakePreviewPath(char *path);
 int MakeSplashPath(char *path);
 int MakeScreenshotPath(char *path);
 

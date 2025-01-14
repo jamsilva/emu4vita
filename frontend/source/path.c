@@ -119,7 +119,7 @@ int MakeCheatPath2(char *path)
     return 0;
 }
 
-int MakePreviewPath(char *path, char *ext)
+int MakePreviewPath(char *path)
 {
     char cur_path[MAX_PATH_LENGTH];
     char parent_dir[MAX_PATH_LENGTH];
@@ -128,7 +128,7 @@ int MakePreviewPath(char *path, char *ext)
     MakeParentDir(parent_dir, cur_path, MAX_PATH_LENGTH);
     MakeBaseName(base_name, cur_path, MAX_NAME_LENGTH);
 
-    snprintf(path, MAX_PATH_LENGTH, "%s%s/%s.%s", parent_dir, PREVIEW_DIR_NAME, base_name, ext);
+    snprintf(path, MAX_PATH_LENGTH, "%s%s/%s.png", parent_dir, PREVIEW_DIR_NAME, base_name);
     return 0;
 }
 

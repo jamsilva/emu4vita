@@ -304,14 +304,8 @@ int Browser_MakeCurrentFilePath(char *path)
 GUI_Texture *GetDefaultPreviewTexture()
 {
     char path[MAX_PATH_LENGTH];
-    MakePreviewPath(path, "png");
-    GUI_Texture *texture = GUI_LoadPNGFile(path);
-    if (!texture)
-    {
-        MakePreviewPath(path, "jpg");
-        texture = GUI_LoadJPEGFile(path);
-    }
-    return texture;
+    MakePreviewPath(path);
+    return GUI_LoadPNGFile(path);
 }
 
 static void updatePreviewImageView(GUI_Texture *texture)

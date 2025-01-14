@@ -329,28 +329,17 @@ FAILED:
 
 int Setting_onSavePreviewItemClick(SettingMenu *menu, SettingMenuItem *menu_item, int id)
 {
-    int ret = 0;
+    int ret;
     char path[MAX_PATH_LENGTH];
 
-    if (MakePreviewPath(path, "png") < 0)
-        goto FAILED;
-    if (Emu_SaveVideoScreenshot(path) < 0)
-        goto FAILED;
-
-END:
+    MakePreviewPath(path);
+    ret = Emu_SaveVideoScreenshot(path);
     if (ret < 0)
-    {
         GUI_ShowToast(1, cur_lang[LANG_SAVE_PREVIEW_FAILED]);
-    }
     else
-    {
         GUI_ShowToast(1, cur_lang[LANG_SAVE_PREVIEW_OK]);
-    }
-    return ret;
 
-FAILED:
-    ret = -1;
-    goto END;
+    return ret;
 }
 
 int Setting_onResetMiscConfigItemClick(SettingMenu *menu, SettingMenuItem *menu_item, int id)

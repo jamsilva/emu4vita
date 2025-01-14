@@ -237,13 +237,14 @@ static int applyCheat(CheatEntryData *data, int index)
     if (value->max_times != 0 && data->cur_times >= value->max_times)
         return 0;
 
-    // 原生金手指
+    // 核心金手指
     if (data->handler == CHEAT_HANDLER_TYPE_EMU && value->native)
     {
         retro_cheat_set(index, 1, value->native);
         return 0;
     }
 
+    // 前端金手指
     if (!value->codes) // 没有代码
         return 0;
 
