@@ -8,6 +8,8 @@ typedef struct
 {
 	float x, y;
 	float w, h;
+	float margin;
+	float margin2;
 	uint32_t selview_border_color;
 	uint32_t selview_bg_color;
 	uint32_t shortname_color;
