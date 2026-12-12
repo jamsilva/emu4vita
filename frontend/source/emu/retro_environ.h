@@ -5,5 +5,6 @@
 
 void Retro_RequestUpdateVariable();
 void Retro_RequestUpdateOptionsDisplay();
+void Retro_UpdateAudioBufferStatus(void);
 
 #endif

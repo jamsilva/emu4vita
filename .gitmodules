@@ -62,3 +62,10 @@
 	url  = https://gitee.com/yizhigai/vba-next
 	path = cores/vba_next
 
+[submodule "cores/chimerasnes"]
+	path = cores/chimerasnes
+	url = https://github.com/jamsilva/chimerasnes.git
+
+[submodule "cores/chimerasnes2"]
+	path = cores/chimerasnes2
+	url = https://github.com/jamsilva/chimerasnes2.git

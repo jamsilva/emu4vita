@@ -56,6 +56,8 @@ typedef struct
 } AudioState;
 
 static AudioState audio_state = {0};
+static unsigned min_audio_latency_ms = 64;
+static unsigned target_latency_frames = 3072; /* ~64ms @ 48kHz */
 
 static void AudioResamplerDeinit(AudioResampler *resampler)
 {
@@ -336,6 +338,38 @@ FAILED:
     return -1;
 }
 
+static void AudioUpdateTargetLatency(void)
+{
+    uint32_t rate = audio_state.sample_rate ? audio_state.sample_rate : AUDIO_DEFAULT_SAMPLE_RATE;
+    uint32_t frames = (rate * min_audio_latency_ms) / 1000u;
+    if (frames < AUDIO_OUTPUT_COUNT)
+        frames = AUDIO_OUTPUT_COUNT;
+    else if (frames > AUDIO_BUFFER_COUNT)
+        frames = AUDIO_BUFFER_COUNT;
+    target_latency_frames = frames;
+}
+
+void Emu_SetAudioMinimumLatency(unsigned ms)
+{
+    if (ms < 32)
+        ms = 32;
+    min_audio_latency_ms = ms;
+    AudioUpdateTargetLatency();
+}
+
+unsigned Emu_GetAudioBufferOccupancy(void)
+{
+    if (!audio_state.okay)
+        return 100;
+
+    AudioBuffer *audio_buffer = &audio_state.audio_buffer;
+    uint16_t unread = (uint16_t)(audio_buffer->write_pos - audio_buffer->read_pos) & (audio_buffer->buf_len - 1);
+    uint32_t unread_frames = audio_state.stereo ? (unread >> 1) : unread;
+
+    unsigned pct = (unsigned)((unread_frames * 100u) / target_latency_frames);
+    return (pct > 100u) ? 100u : pct;
+}
+
 int Emu_InitAudio()
 {
     APP_LOG("[AUDIO] Audio init...\n");
@@ -351,6 +385,8 @@ int Emu_InitAudio()
     audio_state.thread_id = -1;
     audio_state.left_vol = AUDIO_MAX_VOLUME;
     audio_state.right_vol = AUDIO_MAX_VOLUME;
+    min_audio_latency_ms = 64;
+    target_latency_frames = 3072;
 
     AudioSetSampleRate(core_system_av_info.timing.sample_rate);
     sceKernelCreateLwMutex(&audio_state.mutex, "emu_audio_mutex", 2, 0, NULL);

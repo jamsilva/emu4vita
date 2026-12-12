@@ -465,7 +465,7 @@ int Setting_Init()
     Setting_InitOverlay();                                           // Overlay的设置选项是从文本里获取的，需要初始化
     if (!setting_window)
     {
-        setting_window = SettingWindow_Create(&setting_context);
+        setting_window = SettingWindow_Create();
         if (!setting_window)
             return -1;
         SettingWindow_SetAutoFree(setting_window, 0);

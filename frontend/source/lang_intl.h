@@ -32,8 +32,7 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
 
     /**************  Safe mode  *****************/
     // LANG_MESSAGE_WARN_SAFE_MODE
-    "Currently in safe mode, please enable unsafe homebrew in HENkaku settings first, "
-    "only then can this program be used normally.",
+    "To run this app, go to the Settings app > HENkaku Settings and enable unsafe applications.",
 
     /**************  Button string  *****************/
     // LANG_BUTTON_LEFT
@@ -98,7 +97,7 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
 
     /**************  Button string 2  *****************/
     // LANG_BUTTON_CROSS
-    "╳",
+    "×",
     // LANG_BUTTON_CIRCLE
     "○",
     // LANG_BUTTON_SQUARE
@@ -139,7 +138,7 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     "Y4",
 
     // LANG_SWICTH_MODE
-    "Swicth mode",
+    "Switch mode",
     // LANG_COIN
     "Coin",
     // LANG_SELECT
@@ -158,43 +157,43 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     APP_NAME " v" APP_VER,
 
     // LANG_PARENT_DIR
-    "Parent dir",
+    "Go up a folder",
     // LANG_OPEN_DIR
-    "Open dir",
+    "Open current folder",
     // LANG_START_GAME
-    "Start game",
+    "Run game",
     // LANG_CONTEXT_MENU
-    "Menu",
+    "Options",
     // LANG_SETTING_MENU
     "Settings",
     // LANG_ABOUT
-    "About",
+    "Info",
     // LANG_CHANGE_DIR
-    "Change dir",
+    "Last played game",
 
     // LANG_CONTEXT_MENU_START_GAME
-    "Start game",
+    "Run game",
     // LANG_CONTEXT_MENU_DELETE_GAME
     "Delete game",
     // LANG_CONTEXT_MENU_DELETE_AUTO_SAVESTATE
-    "Delete auto savestate",
+    "Delete auto save state",
     // LANG_CONTEXT_MENU_DELETE_AUTO_SAVEFILE
-    "Delete auto savefile",
+    "Delete auto save file",
     // LANG_CONTEXT_MENU_DELETE_CACHE_FILES
     "Delete cache files",
 
     // LANG_MESSAGE_ASK_DELETE_GAME
-    "Are you sure you want to delete this game?",
+    "Do you really want to delete this game?",
     // LANG_MESSAGE_ASK_DELETE_AUTO_STATE
-    "Are you sure you want to delete the auto savestate of this game?",
+    "Do you really want to delete this game's save state?",
     // LANG_MESSAGE_ASK_DELETE_AUTO_SAVEFILE
-    "Are you sure you want to delete the auto savefile of this game?",
+    "Do you really want to delete this game's save file?",
     // LANG_MESSAGE_ASK_DELETE_CACHE_FILES
-    "Are you sure you want to delete the cache files of this game?",
+    "Do you really want to delete this game's cache files?",
     // LANG_MESSAGE_START_GAME_FAILED
-    "Failed to start this game!",
+    "Failure when trying to run the game!",
     // LANG_MESSAGE_WAIT_EXITING
-    "Exiting, please wait......",
+    "Exiting, please wait...",
 
     /**************  About  *****************/
     // LANG_ABOUT_TITLE
@@ -204,17 +203,17 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_MENU_MAIN
     "Main",
     // LANG_MENU_STATE
-    "State",
+    "Save states",
     // LANG_MENU_GRAPHICS
-    "Graphics",
+    "Video",
     // LANG_MENU_CONTROL
-    "Control",
+    "Input",
     // LANG_MENU_HOTKEY
-    "Hotkey",
+    "Shortcuts",
     // LANG_MENU_CORE
-    "Core",
+    "Core options",
     // LANG_MENU_CHEAT
-    "Cheat",
+    "Cheats",
     // LANG_MENU_MISC
     "Misc",
     // LANG_MENU_APP
@@ -230,7 +229,7 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_NONE
     "None",
     // LANG_RESET_CONFIG
-    "Reset config",
+    "Reset configs",
 
     /**************  Menu main  *****************/
     // LANG_RESUME_GAME
@@ -238,16 +237,16 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_RESET_GAME
     "Reset game",
     // LANG_EXIT_GAME
-    "Exit game",
+    "Close game",
     // LANG_DISK_CONTROL
     "Disk control",
     // LANG_EXIT_TO_ARCH
-    "Eixt to Arch",
+    "Exit to arch",
     // LANG_EXIT_APP
     "Exit app",
 
     // LANG_SWITCH_DISK
-    "Switch disk",
+    "Swap disk",
     // LANG_DISK
     "Disk",
     // LANG_CURRENT
@@ -255,7 +254,7 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
 
     /**************  Menu graphics  *****************/
     // LANG_DISPLAY_SIZE
-    "Display size",
+    "Display scaling",
     // LANG_ASPECT_RATIO
     "Aspect ratio",
     // LANG_DISPLAY_ROTATE
@@ -263,22 +262,22 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_GRAPHICS_SHADER
     "Graphics shader",
     // LANG_GRAPHICS_SMOOTH
-    "Graphics smooth",
+    "Graphics smoothing",
     // LANG_OVERLAY_SELECT
-    "Overlay select",
+    "Overlay image",
     // LANG_OVERLAY_MODE
     "Overlay mode",
     // LANG_SHOW_FPS
     "Show FPS",
 
     // LANG_DISPLAY_SIZE_1X
-    "1X",
+    "1x",
     // LANG_DISPLAY_SIZE_2X
-    "2X",
+    "2x",
     // LANG_DISPLAY_SIZE_3X
-    "3X",
+    "3x",
     // LANG_DISPLAY_SIZE_FULL
-    "Full",
+    "Full screen",
 
     // LANG_ASPECT_RATIO_BY_GAME_RESOLUTION
     "By game resolution",
@@ -294,23 +293,23 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     "16:9",
 
     // LANG_DISPLAY_ROTATE_CW_90
-    "Rotate 90°CW",
+    "Rotate 90° clockwise",
     // LANG_DISPLAY_ROTATE_CW_180
-    "Rotate 180°CW",
+    "Rotate 180° clockwise",
     // LANG_DISPLAY_ROTATE_CW_270
-    "Rotate 270°CW",
+    "Rotate 270° clockwise",
 
     // LANG_SHADER_LCD3X
     "LCD3x",
     // LANG_SHADER_SHARP_BILINEAR_SIMPLE
-    "Sharp bilinear simple",
+    "Simple sharp bilinear",
     // LANG_SHADER_SHARP_BILINEAR
     "Sharp bilinear",
     // LANG_SHADER_ADVANCED_AA
-    "Advanced AA",
+    "Advanced anti-aliasing",
 
     // LANG_OVERLAY_MODE_OVERLAY
-    "Overlay",
+    "Foreground",
     // LANG_OVERLAY_MODE_BACKGROUND
     "Background",
 
@@ -334,36 +333,36 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     // LANG_REWIND_INTERVAL_TIME
     "Rewind interval time (seconds)",
     // LANG_SAVE_SCREENSHOT
-    "Save screenshot",
+    "Take screenshot",
     // LANG_SAVE_PREVIEW
-    "Save screenshot for preview",
+    "Preview screenshot",
 
     // LANG_SAVE_SCREENSHOT_OK,
-    "Save screenshot OK!",
+    "Took a screenshot!",
     // LANG_SAVE_SCREENSHOT_FAILED,
-    "Failed to save screenshot!",
+    "Unable to take a screenshot...",
     // LANG_SAVE_PREVIEW_OK,
-    "Save screenshot for preview OK!",
+    "Took a preview screenshot!",
     // LANG_SAVE_PREVIEW_FAILED,
-    "Failed to save screenshot for preview!",
+    "Unable to take a preview screenshot...",
 
     /**************  Menu hotkey  *****************/
     // LANG_HOTKEY_SAVESTATE
-    "[Hotkey] Save state",
+    "[Shortcut] Save state",
     // LANG_HOTKEY_LOADSTATE
-    "[Hotkey] Load state",
+    "[Shortcut] Load state",
     // LANG_HOTKEY_GAME_SPEED_UP
-    "[Hotkey] Game speed up",
+    "[Shortcut] Game speed up",
     // LANG_HOTKEY_GAME_SPEED_DOWN
-    "[Hotkey] Game speed down",
+    "[Shortcut] Game speed down",
     // LANG_HOTKEY_GAME_REWIND
-    "[Hotkey] Game rewind",
+    "[Shortcut] Game rewind",
     // LANG_HOTKEY_CONTROLLER_PORT_UP
-    "[Hotkey] Controller port +",
+    "[Shortcut] Controller port +",
     // LANG_HOTKEY_CONTROLLER_PORT_DOWN
-    "[Hotkey] Controller port -",
+    "[Shortcut] Controller port -",
     // LANG_HOTKEY_EXIT_GAME
-    "[Hotkey] Exit game",
+    "[Shortcut] Exit game",
 
     /**************  Menu app  *****************/
     // LANG_PREVIEW_PATH
@@ -380,18 +379,18 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
     "Language",
 
     // LANG_PREVIEW_PATH_FROM_AUTO_STATE
-    "From auto savestate",
+    "From auto save state",
 
     // LANG_PREVIEW_STYLE_PRESERVE_FULL
-    "Preserve full",
+    "Fit screen",
     // LANG_PREVIEW_STYLE_STRETCH_FULL
-    "Stretch full",
+    "Stretch",
     // LANG_PREVIEW_STYLE_CROP_FULL,
-    "Crop full",
+    "Fill screen and crop",
 
     /**************  Menu state  *****************/
     // LANG_STATE_EXISTENT_STATE
-    "State",
+    "Save state",
     // LANG_STATE_EMPTY_STATE
     "Empty",
 
@@ -404,7 +403,7 @@ char *lang_us[LANGUAGE_CONTAINER_SIZE] = {
 
     /**************  Emu  *****************/
     // LANG_REWIND_MALLOC_STATE_DATA_FAILED
-    "Failed to malloc state data, please try to reduce the max rewind count!",
+    "Failed to allocate state data, try reducing the max rewind count!",
 };
 
 /* 简体中文 */

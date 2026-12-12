@@ -214,7 +214,7 @@ int Setting_onHotkeyMenuExit(SettingMenu *menu)
 
 int Setting_onResetHotkeyConfigItemClick(SettingMenu *menu, SettingMenuItem *menu_item, int id)
 {
-    ResetHotkeyConfig(setting_config_type);
+    ResetHotkeyConfig();
     Setting_UpdateMenu(menu);
     menu->option_changed = 1;
     return 0;

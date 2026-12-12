@@ -185,6 +185,7 @@ void Emu_RunGame()
 {
     Emu_LockRunGameMutex();
     Emu_PollInput();
+    Retro_UpdateAudioBufferStatus();
     Emu_RunRetro();
     Emu_UnlockRunGameMutex();
 }

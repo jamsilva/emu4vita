@@ -5,6 +5,7 @@
 #include <stdarg.h>
 
 #include <psp2/io/fcntl.h>
+#include <psp2/kernel/processmgr.h>
 
 #include "activity/activities.h"
 #include "setting/setting.h"
@@ -14,12 +15,15 @@
 #include "utils.h"
 #include "lang.h"
 
-static int core_varialbe_need_update = 0;
+static int core_variable_need_update = 0;
 static int core_options_display_need_update = 0;
+static SceUInt64 last_time = 0;
+static unsigned smooth_occ = 100;
+static struct retro_audio_buffer_status_callback core_audio_buffer_status_callback = {0};
 
 void Retro_RequestUpdateVariable()
 {
-    core_varialbe_need_update = 1;
+    core_variable_need_update = 1;
 }
 
 void Retro_RequestUpdateOptionsDisplay()
@@ -41,7 +45,7 @@ void retroLogCallback(enum retro_log_level level, const char *fmt, ...)
     vsprintf(buf, fmt, list);
     va_end(list);
 
-#ifdef DEBUG_RPINTF
+#ifdef DEBUG_PRINTF
     printf(buf);
 #endif
 
@@ -240,14 +244,47 @@ static bool setMemoryMaps(const struct retro_memory_map *mmaps)
 void Retro_EnvironmentClean()
 {
     cleanMemoryMaps(&core_memory_maps);
+    core_audio_buffer_status_callback.callback = NULL;
+    last_time = 0;
+    smooth_occ = 100;
+}
+
+void Retro_UpdateAudioBufferStatus(void)
+{
+    if (!core_audio_buffer_status_callback.callback)
+        return;
+
+    SceUInt64 now = sceKernelGetProcessTimeWide();
+    double fps = (core_system_av_info.timing.fps > 0.0) ? core_system_av_info.timing.fps : 60.0;
+    SceUInt64 target_us = (SceUInt64)(1000000.0 / fps);
+
+    if (last_time != 0 && Emu_IsGameRunning())
+    {
+        SceUInt64 elapsed = now - last_time;
+        /* Se o frame demorou <= target_us, está a 100% de saúde (60 FPS).
+         * Só baixa a ocupação reportada quando o frame excede o orçamento de tempo! */
+        unsigned instant_occ;
+        if (elapsed <= target_us)
+            instant_occ = 100;
+        else if (elapsed >= target_us * 2)
+            instant_occ = 0;
+        else
+            instant_occ = (unsigned)(((target_us * 2 - elapsed) * 100) / target_us);
+
+        /* Média móvel exponencial para não disparar por um pico isolado de 1 frame */
+        smooth_occ = (smooth_occ * 3 + instant_occ) >> 2;
+    }
+    last_time = now;
+
+    core_audio_buffer_status_callback.callback(true, smooth_occ, smooth_occ < 65);
 }
 
 bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
 {
     if (cmd == RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE)
     {
-        *(bool *)data = core_varialbe_need_update;
-        core_varialbe_need_update = 0;
+        *(bool *)data = core_variable_need_update;
+        core_variable_need_update = 0;
         return true;
     }
 
@@ -467,6 +504,46 @@ bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
         APP_LOG("[RETRO] RETRO_ENVIRONMENT_SET_MEMORY_MAPS\n");
         const struct retro_memory_map *mmaps = (const struct retro_memory_map *)data;
         return setMemoryMaps(mmaps);
+    }
+    break;
+
+    case RETRO_ENVIRONMENT_SET_MESSAGE:
+    {
+        const struct retro_message *msg = (const struct retro_message *)data;
+        if (msg && msg->msg)
+        {
+            float seconds = msg->frames / (core_system_av_info.timing.fps > 0.0 ? (float)core_system_av_info.timing.fps : 60.0f);
+            if (seconds < 1.0f)
+                seconds = 1.0f;
+            GUI_ShowToast(seconds, msg->msg);
+        }
+    }
+    break;
+
+    case RETRO_ENVIRONMENT_SET_MESSAGE_EXT:
+    {
+        const struct retro_message_ext *msg = (const struct retro_message_ext *)data;
+        if (msg && msg->msg)
+        {
+            float seconds = msg->duration / 1000.0f;
+            if (seconds < 1.0f)
+                seconds = 1.0f;
+            GUI_ShowToast(seconds, msg->msg);
+        }
+    }
+    break;
+
+    case RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK:
+    {
+        const struct retro_audio_buffer_status_callback *cb = (const struct retro_audio_buffer_status_callback *)data;
+        core_audio_buffer_status_callback.callback = cb ? cb->callback : NULL;
+    }
+    break;
+
+    case RETRO_ENVIRONMENT_SET_MINIMUM_AUDIO_LATENCY:
+    {
+        if (data)
+            Emu_SetAudioMinimumLatency(*(const unsigned *)data);
     }
     break;
 

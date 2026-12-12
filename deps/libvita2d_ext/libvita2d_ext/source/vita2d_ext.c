@@ -31,7 +31,7 @@ int vita2d_ext_init(SceGxmContext *context, SceGxmShaderPatcher *shaderPatcher)
 	return 1;
 }
 
-int vita2d_ext_fini(SceGxmShaderPatcher *shaderPatcher)
+int vita2d_ext_fini()
 {
 	_vita2d_ext_context = NULL;
 	_vita2d_ext_shader_patcher = NULL;

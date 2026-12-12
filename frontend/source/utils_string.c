@@ -284,70 +284,97 @@ char *StringBreakLineByWidth(const char *str, int limit_w)
         return NULL;
 
     int len = strlen(str);
-    int new_len = len + 128; // 预留128个字符以添加\n
+    int new_len = len + 128;
     char *res = malloc(new_len + 1);
     if (!res)
         return NULL;
 
-    char *tmp;
-    int w = 0, max_w = 0;
-    int i, j, count;
-    for (i = 0, j = 0; i < len; i += count, j += count)
+    int line_w = 0;
+    int cut_w = 0;
+    int cut_i = -1;
+    int cut_j = -1;
+    int i = 0, j = 0;
+
+    while (i < len)
     {
         if (str[i] == '\n')
         {
-            res[j] = '\n';
-            max_w = 0;
-            count = 1;
+            if (j + 2 > new_len)
+            {
+                new_len += 128;
+                char *tmp = realloc(res, new_len + 1);
+                if (!tmp) { free(res); return NULL; }
+                res = tmp;
+            }
+            res[j++] = '\n';
+            line_w = cut_w = 0;
+            cut_i = cut_j = -1;
+            i++;
             continue;
         }
 
-        count = GetUTF8Count(&str[i]);
-        if (i + count > len) // 异常字符停止
-        {
-            res[j] = '\0';
+        int count = GetUTF8Count(&str[i]);
+        if (i + count > len)
             break;
-        }
 
-        if (j + (count + 1) > new_len) // count+1 预留\n空间
+        if (j + count + 2 > new_len)
         {
             new_len += 128;
-            tmp = realloc(res, new_len + 1); // 扩展内存
-            if (!tmp)
-            {
-                free(res);
-                return NULL;
-            }
+            char *tmp = realloc(res, new_len + 1);
+            if (!tmp) { free(res); return NULL; }
             res = tmp;
         }
 
-        strncpy(&res[j], &str[i], count);
+        memcpy(&res[j], &str[i], count);
         res[j + count] = '\0';
-        w = GUI_GetTextWidth(&res[j]);
+        int w = GUI_GetTextWidth(&res[j]);
 
-        if (max_w + w > limit_w)
+        if (line_w + w > limit_w && line_w > 0)
         {
-            res[j++] = '\n'; // 添加换行符并前移一字节
-            strncpy(&res[j], &str[i], count);
-            res[j + count] = '\0';
-            max_w = w;
+            if (cut_j >= 0 && IS_ENGLISH_CHARACTER(str[i]) && IS_ENGLISH_CHARACTER(str[i - 1]))
+            {
+                /* Volta atrás até ao último espaço / separador para quebrar por palavra */
+                j = cut_j;
+                i = cut_i;
+                /* Ignora espaço à esquerda da nova linha se o corte foi num espaço */
+                if (str[i] == ' ' || str[i] == '\t')
+                    i++;
+                res[j++] = '\n';
+                line_w = cut_w = 0;
+                cut_i = cut_j = -1;
+                continue;
+            }
+            else
+            {
+                res[j++] = '\n';
+                memcpy(&res[j], &str[i], count);
+                res[j + count] = '\0';
+                line_w = w;
+                cut_w = 0;
+                cut_i = cut_j = -1;
+            }
         }
         else
         {
-            max_w += w;
+            line_w += w;
         }
+
+        if (str[i] == ' ' || str[i] == '\t' || count > 1)
+        {
+            cut_i = (str[i] == ' ' || str[i] == '\t') ? i : (i + count);
+            cut_j = (str[i] == ' ' || str[i] == '\t') ? j : (j + count);
+            cut_w = line_w;
+        }
+
+        i += count;
+        j += count;
     }
 
-    if (j < new_len)
-    {
-        tmp = realloc(res, j + 1); // 缩减内存
-        if (tmp)
-            res = tmp;
-    }
     res[j] = '\0';
-
-    return res;
+    char *tmp = realloc(res, j + 1);
+    return tmp ? tmp : res;
 }
+
 
 int StringToListByWidthFromBuffer(LinkedList *list, char *buffer, size_t size, int limit_w)
 {

@@ -32,6 +32,8 @@ build-app:
 	cd $(APPS_DIR)/snes9x2005 && make $(MAKE_ARGS)
 	cd $(APPS_DIR)/snes9x2005_plus && make $(MAKE_ARGS)
 	cd $(APPS_DIR)/vba_next && make $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes && make $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes2 && make $(MAKE_ARGS)
 
 clean-app:
 	cd $(APPS_DIR)/fba_lite && make clean $(MAKE_ARGS)
@@ -50,6 +52,8 @@ clean-app:
 	cd $(APPS_DIR)/snes9x2005 && make clean $(MAKE_ARGS)
 	cd $(APPS_DIR)/snes9x2005_plus && make clean $(MAKE_ARGS)
 	cd $(APPS_DIR)/vba_next && make clean $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes && make clean $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes2 && make clean $(MAKE_ARGS)
 
 build-deps:
 	cd $(APPS_DIR)/fba_lite && make build-deps $(MAKE_ARGS)
@@ -68,6 +72,8 @@ build-deps:
 	cd $(APPS_DIR)/snes9x2005 && make build-deps $(MAKE_ARGS)
 	cd $(APPS_DIR)/snes9x2005_plus && make build-deps $(MAKE_ARGS)
 	cd $(APPS_DIR)/vba_next && make build-deps $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes && make build-deps $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes2 && make build-deps $(MAKE_ARGS)
 
 clean-deps:
 	cd $(APPS_DIR)/fba_lite && make clean-deps $(MAKE_ARGS)
@@ -86,6 +92,8 @@ clean-deps:
 	cd $(APPS_DIR)/snes9x2005 && make clean-deps $(MAKE_ARGS)
 	cd $(APPS_DIR)/snes9x2005_plus && make clean-deps $(MAKE_ARGS)
 	cd $(APPS_DIR)/vba_next && make clean-deps $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes && make clean-deps $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes2 && make clean-deps $(MAKE_ARGS)
 
 clean-all:
 	cd $(ARCH_DIR) && make clean-all $(MAKE_ARGS)
@@ -105,3 +113,5 @@ clean-all:
 	cd $(APPS_DIR)/snes9x2005 && make clean-all $(MAKE_ARGS)
 	cd $(APPS_DIR)/snes9x2005_plus && make clean-all $(MAKE_ARGS)
 	cd $(APPS_DIR)/vba_next && make clean-all $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes && make clean-all $(MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes2 && make clean-all $(MAKE_ARGS)

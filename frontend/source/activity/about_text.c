@@ -1,9 +1,18 @@
+#define _STR(x)     #x
+#define STR(x)  _STR(x)
+
+
 char *about_texts[] = {
     APP_NAME " " APP_NAME_EXT,
-    " * 作者: 一直改, noword",
-    " * 版本: " APP_VER "    日期: " BUILD_DATE,
+    " * Frontend authors: yizhigai, noword",
+#if defined(CHIMERASNES_BUILD) || defined(CHIMERASNES2_BUILD)
+    " * Core author: jamsilva",
+#else
+	" * Core authors: libretro team",
+#endif
+    " * Version: " APP_VER "    Date: " BUILD_DATE,
     "",
-    "平台:",
+    "Platform:",
     " * " CORE_SOFTWARE,
     "",
     "BIOS / Firmware:",
@@ -47,20 +56,26 @@ char *about_texts[] = {
     " * scph5500.bin (PS1 JP BIOS)",
     " * scph5501.bin (PS1 US BIOS)",
     " * scph5502.bin (PS1 EU BIOS)",
+#elif defined(SFC_BUILD)
+    " * BS-X.bin (BSX/Satellaview BIOS)",
+	" * STBIOS.bin (SuFami Turbo BIOS)",
+	#if defined(CHIMERASNES2_BUILD)
+	" * chimerasnes2fixes.ini (ROM compatibility fix DB)",
+	#endif
 #else
-    " * 无需",
+    " * None required",
 #endif
     "",
-    "感谢:",
+    "Thanks to:",
     " * Team molecule (HENkaku)",
     " * xerpi (vita2dlib)",
     " * TheFlow (vitaShell)",
     " * libretro (core)",
     " * frangarcj (vita shader)",
-    " * 水原ありさ (美化素材)",
-    " * TearCrow (美化素材)",
-    " * 百度psvita破解吧",
-    " * ......",
+    " * Arisa Mizuhara (UI & Graphic Assets)",
+    " * TearCrow (UI & Graphic Assets)",
+    " * Baidu PS Vita Homebrew Community",
+    " * ...",
     "",
 };
 

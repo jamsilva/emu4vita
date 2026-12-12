@@ -126,7 +126,7 @@ clean_files:
 create_dirs:
 	@mkdir -p $(BUILD_DIR)
 
-build-libvita2d: 
+build-libvita2d:
 	cd $(ROOT_DIR) && make -f Makefile.libvita2d
 
 build-app: $(EBOOT_PATH) $(SFO_PATH)
@@ -175,7 +175,7 @@ clean: clean-app
 
 clean-all: clean-cores clean-libvita2d clean-app
 
-clean-libvita2d: 
+clean-libvita2d:
 	cd $(ROOT_DIR) && make -f Makefile.libvita2d clean
 
 clean-app:
@@ -198,7 +198,9 @@ build-cores:
 	cd $(APPS_DIR)/snes9x2005 && make build-self $(CORE_MAKE_ARGS)
 	cd $(APPS_DIR)/snes9x2005_plus && make build-self $(CORE_MAKE_ARGS)
 	cd $(APPS_DIR)/vba_next && make build-self $(CORE_MAKE_ARGS)
-	
+	cd $(APPS_DIR)/chimerasnes && make build-self $(CORE_MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes2 && make build-self $(CORE_MAKE_ARGS)
+
 clean-cores:
 	cd $(APPS_DIR)/fba_lite && make clean-self $(CORE_MAKE_ARGS)
 	cd $(APPS_DIR)/fceumm && make clean-self $(CORE_MAKE_ARGS)
@@ -216,3 +218,5 @@ clean-cores:
 	cd $(APPS_DIR)/snes9x2005 && make clean-self $(CORE_MAKE_ARGS)
 	cd $(APPS_DIR)/snes9x2005_plus && make clean-self $(CORE_MAKE_ARGS)
 	cd $(APPS_DIR)/vba_next && make clean-self $(CORE_MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes && make clean-self $(CORE_MAKE_ARGS)
+	cd $(APPS_DIR)/chimerasnes2 && make clean-self $(CORE_MAKE_ARGS)
