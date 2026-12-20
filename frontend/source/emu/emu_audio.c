@@ -322,7 +322,7 @@ static int AudioThreadStart()
     audio_state.pause = 1;
     audio_state.run = 1;
 
-    audio_state.thread_id = sceKernelCreateThread("emu_audio_thread", AudioThreadEntry, 0x10000100, 0x40000, 0, 0, NULL);
+    audio_state.thread_id = sceKernelCreateThread("emu_audio_thread", AudioThreadEntry, 0x10000100, 0x40000, 0, SCE_KERNEL_CPU_MASK_USER_2, NULL);
     if (audio_state.thread_id < 0)
         goto FAILED;
 
@@ -455,12 +455,17 @@ size_t Retro_AudioSampleBatchCallback(const int16_t *data, size_t frames)
         }
     }
 
-    int i;
-    for (i = 0; i < in_len; i++)
+    uint32_t first_chunk = out_len - write_pos;
+    if (first_chunk >= in_len)
     {
-        out_data[write_pos++] = in_data[i];
-        if (write_pos >= out_len)
-            write_pos = 0;
+        memcpy(out_data + write_pos, in_data, in_len * sizeof(int16_t));
+        write_pos = (write_pos + in_len) & (out_len - 1);
+    }
+    else
+    {
+        memcpy(out_data + write_pos, in_data, first_chunk * sizeof(int16_t));
+        memcpy(out_data, in_data + first_chunk, (in_len - first_chunk) * sizeof(int16_t));
+        write_pos = in_len - first_chunk;
     }
 
     sceKernelLockLwMutex(&audio_state.mutex, 1, NULL);

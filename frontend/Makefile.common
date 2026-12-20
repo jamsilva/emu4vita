@@ -208,7 +208,7 @@ WARNINGS := \
 	-Wall \
 	-Wno-format-truncation
 
-ARCHFLAGS := -march=armv7-a -mfpu=neon -mfloat-abi=hard -DVITA
+ARCHFLAGS := -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard -DVITA
 CFLAGS    := $(ARCHFLAGS) -mword-relocations -fno-optimize-sibling-calls
 CFLAGS    += -fomit-frame-pointer -fno-unwind-tables -fno-asynchronous-unwind-tables -ftree-vectorize
 CFLAGS    += -O3
@@ -242,10 +242,10 @@ create_dirs:
 
 build-deps: build-libvita2d build-libretro_comm build-lib7zip build-libminizip
 
-build-libvita2d: 
+build-libvita2d:
 	cd $(FRONTEND_DIR) && make -f Makefile.libvita2d
 	cd $(FRONTEND_DIR) && make -f Makefile.libvita2d_ext
- 
+
 build-libretro_comm:
 	cd $(FRONTEND_DIR) && make -f Makefile.libretro_comm
 
@@ -303,7 +303,7 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.s
 
 clean-deps: clean-libvita2d clean-libretro_comm clean-lib7zip
 
-clean-libvita2d: 
+clean-libvita2d:
 	cd $(FRONTEND_DIR) && make -f Makefile.libvita2d clean
 	cd $(FRONTEND_DIR) && make -f Makefile.libvita2d_ext clean
 

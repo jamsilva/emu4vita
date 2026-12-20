@@ -257,26 +257,24 @@ void Retro_UpdateAudioBufferStatus(void)
     SceUInt64 now = sceKernelGetProcessTimeWide();
     double fps = (core_system_av_info.timing.fps > 0.0) ? core_system_av_info.timing.fps : 60.0;
     SceUInt64 target_us = (SceUInt64)(1000000.0 / fps);
+    SceUInt64 max_us = target_us + (target_us >> 1); /* 1.5x frame time (~40 FPS = 0%) */
 
     if (last_time != 0 && Emu_IsGameRunning())
     {
         SceUInt64 elapsed = now - last_time;
-        /* Se o frame demorou <= target_us, está a 100% de saúde (60 FPS).
-         * Só baixa a ocupação reportada quando o frame excede o orçamento de tempo! */
         unsigned instant_occ;
         if (elapsed <= target_us)
             instant_occ = 100;
-        else if (elapsed >= target_us * 2)
+        else if (elapsed >= max_us)
             instant_occ = 0;
         else
-            instant_occ = (unsigned)(((target_us * 2 - elapsed) * 100) / target_us);
+            instant_occ = (unsigned)(((max_us - elapsed) * 100) / (target_us >> 1));
 
-        /* Média móvel exponencial para não disparar por um pico isolado de 1 frame */
         smooth_occ = (smooth_occ * 3 + instant_occ) >> 2;
     }
     last_time = now;
 
-    core_audio_buffer_status_callback.callback(true, smooth_occ, smooth_occ < 65);
+    core_audio_buffer_status_callback.callback(true, smooth_occ, smooth_occ < 50);
 }
 
 bool Retro_EnvironmentCallback(unsigned int cmd, void *data)
